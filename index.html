@@ -107,43 +107,72 @@
             background-color: #0056b3;
         }
 
-        /* ★ 左側エリア（8方向パッド） */
-        .dpad {
+        /* ★ 左側エリア（8方向ガイド ＋ 中央スティック） */
+        #stickBase {
             grid-area: left;
-            display: grid;
-            grid-template-columns: 50px 50px 50px;
-            grid-template-rows: 50px 50px 50px;
-            gap: 4px;
+            position: relative;
+            width: 160px;
+            height: 160px;
+            border-radius: 50%;
+            background-color: #e4e8ec;
+            border: 3px solid #99a3ad;
+            box-shadow: inset 0 2px 6px rgba(0,0,0,0.12);
             touch-action: none;
-        }
-        .ctrl-btn {
-            background-color: #ffffff;
-            border: 2px solid #666;
-            border-radius: 10px;
-            font-size: 18px;
-            font-weight: bold;
-            color: #333;
             display: flex;
             justify-content: center;
             align-items: center;
-            cursor: pointer;
-            touch-action: none;
         }
-        /* 斜めボタンは少しだけ色味を変えて区別しやすくする */
-        .ctrl-btn.diag {
-            background-color: #f4f7fa;
-            font-size: 16px;
-            color: #555;
-        }
-        .ctrl-btn:active, .ctrl-btn.pressed {
-            background-color: #cce5ff;
-            border-color: #007bff;
-            color: #0056b3;
-        }
-        .dpad-center {
-            background-color: #e9ecef;
+
+        /* 周囲の8方向キー（スティックが重なると光る） */
+        .dir-zone {
+            position: absolute;
+            width: 34px;
+            height: 34px;
             border-radius: 50%;
-            margin: 12px;
+            background-color: rgba(255, 255, 255, 0.75);
+            border: 1.5px solid #adb5bd;
+            color: #555;
+            font-size: 15px;
+            font-weight: bold;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            pointer-events: none; /* スティック操作を邪魔しない */
+            transition: background-color 0.08s, transform 0.08s;
+        }
+        .dir-zone.active {
+            background-color: #007bff;
+            border-color: #0056b3;
+            color: white;
+            transform: scale(1.15);
+        }
+
+        /* 8方向キーの円周配置（中心からのオフセット） */
+        #zone-U  { top: 8px;    left: 63px; }
+        #zone-UR { top: 24px;   right: 24px; }
+        #zone-R  { top: 63px;   right: 8px; }
+        #zone-DR { bottom: 24px; right: 24px; }
+        #zone-D  { bottom: 8px; left: 63px; }
+        #zone-DL { bottom: 24px; left: 24px; }
+        #zone-L  { top: 63px;   left: 8px; }
+        #zone-UL { top: 24px;   left: 24px; }
+
+        /* 中央に置くドラッグ可能な円形スティック */
+        #stickKnob {
+            position: absolute;
+            width: 62px;
+            height: 62px;
+            border-radius: 50%;
+            background: radial-gradient(circle at 35% 35%, #4da3ff, #0066cc);
+            border: 3px solid #004999;
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.35);
+            cursor: grab;
+            touch-action: none;
+            z-index: 10;
+        }
+        #stickKnob.grabbing {
+            cursor: grabbing;
+            background: radial-gradient(circle at 35% 35%, #66b2ff, #0052a3);
         }
 
         /* 右側エリア（ダッシュボタン） */
@@ -197,10 +226,19 @@
                 height: 78dvh;
                 max-width: 78dvh;
             }
-            .dpad {
-                grid-template-columns: 48px 48px 48px;
-                grid-template-rows: 48px 48px 48px;
+            #stickBase {
+                width: 156px;
+                height: 156px;
             }
+            #zone-U  { top: 7px;    left: 61px; }
+            #zone-UR { top: 23px;   right: 23px; }
+            #zone-R  { top: 61px;   right: 7px; }
+            #zone-DR { bottom: 23px; right: 23px; }
+            #zone-D  { bottom: 7px; left: 61px; }
+            #zone-DL { bottom: 23px; left: 23px; }
+            #zone-L  { top: 61px;   left: 7px; }
+            #zone-UL { top: 23px;   left: 23px; }
+
             #btnDash {
                 width: 95px;
                 height: 95px;
@@ -210,7 +248,7 @@
 </head>
 <body>
 
-    <p class="guide">矢印キー / 8方向パッド（スライド対応）で移動 ／ <strong>Space / DASH</strong>でダッシュ</p>
+    <p class="guide">矢印キー / 中央の円形スティックをドラッグで移動 ／ <strong>Space / DASH</strong>でダッシュ</p>
 
     <div id="statusBar">
         <div id="timeStatus" class="status-box">生存時間: 0.0 秒</div>
@@ -218,19 +256,18 @@
     </div>
 
     <div id="playArea">
-        <!-- ★ 8方向ボタン（data-dirsに押される方向を設定） -->
-        <div id="dpad" class="dpad">
-            <button class="ctrl-btn diag" data-dirs="ArrowUp,ArrowLeft">↖</button>
-            <button class="ctrl-btn"      data-dirs="ArrowUp">▲</button>
-            <button class="ctrl-btn diag" data-dirs="ArrowUp,ArrowRight">↗</button>
+        <!-- ★ 8方向キー ＋ 中央円形スティック -->
+        <div id="stickBase">
+            <div id="zone-U"  class="dir-zone">▲</div>
+            <div id="zone-UR" class="dir-zone">↗</div>
+            <div id="zone-R"  class="dir-zone">▶</div>
+            <div id="zone-DR" class="dir-zone">↘</div>
+            <div id="zone-D"  class="dir-zone">▼</div>
+            <div id="zone-DL" class="dir-zone">↙</div>
+            <div id="zone-L"  class="dir-zone">◀</div>
+            <div id="zone-UL" class="dir-zone">↖</div>
 
-            <button class="ctrl-btn"      data-dirs="ArrowLeft">◀</button>
-            <div class="dpad-center"></div>
-            <button class="ctrl-btn"      data-dirs="ArrowRight">▶</button>
-
-            <button class="ctrl-btn diag" data-dirs="ArrowDown,ArrowLeft">↙</button>
-            <button class="ctrl-btn"      data-dirs="ArrowDown">▼</button>
-            <button class="ctrl-btn diag" data-dirs="ArrowDown,ArrowRight">↘</button>
+            <div id="stickKnob"></div>
         </div>
 
         <div id="gameContainer">
@@ -257,8 +294,10 @@
         const finalTimeText = document.getElementById("finalTimeText");
         const continueBtn = document.getElementById("continueBtn");
         const btnDash = document.getElementById("btnDash");
-        const dpad = document.getElementById("dpad");
-        const dirButtons = document.querySelectorAll(".ctrl-btn");
+
+        const stickBase = document.getElementById("stickBase");
+        const stickKnob = document.getElementById("stickKnob");
+        const dirZones = document.querySelectorAll(".dir-zone");
 
         // プレイヤー設定
         let x, y;
@@ -312,87 +351,134 @@
             }
         });
 
-        // ★ 指定したボタン（またはnull）だけをアクティブ状態にする関数
-        function applyActiveButton(targetBtn) {
-            // まず方向キーと見た目をリセット
+        // ★ 円形スティックのドラッグ制御＆8方向判定
+        let activeStickTouchId = null;
+        let isMouseDraggingStick = false;
+
+        function resetStick() {
+            stickKnob.style.transform = "translate(0px, 0px)";
+            stickKnob.classList.remove("grabbing");
             keys.ArrowUp = false;
             keys.ArrowDown = false;
             keys.ArrowLeft = false;
             keys.ArrowRight = false;
-            dirButtons.forEach(btn => btn.classList.remove("pressed"));
+            dirZones.forEach(z => z.classList.remove("active"));
+        }
 
-            // 対象ボタンがあれば、そのボタンに設定された方向をオンにする
-            if (targetBtn && targetBtn.dataset.dirs) {
-                targetBtn.classList.add("pressed");
-                const dirs = targetBtn.dataset.dirs.split(",");
-                dirs.forEach(dir => {
-                    if (dir in keys) keys[dir] = true;
-                });
+        function updateStickPosition(clientX, clientY) {
+            const rect = stickBase.getBoundingClientRect();
+            const centerX = rect.left + rect.width / 2;
+            const centerY = rect.top + rect.height / 2;
+
+            let dx = clientX - centerX;
+            let dy = clientY - centerY;
+            const distance = Math.hypot(dx, dy);
+
+            // スティックが外周の方向キーに重なる最大移動半径
+            const maxRadius = (rect.width / 2) - 24;
+            if (distance > maxRadius) {
+                dx = (dx / distance) * maxRadius;
+                dy = (dy / distance) * maxRadius;
+            }
+
+            // スティックの見た目を指の位置へ移動
+            stickKnob.style.transform = `translate(${dx}px, ${dy}px)`;
+
+            // 一旦全方向をリセット
+            keys.ArrowUp = false;
+            keys.ArrowDown = false;
+            keys.ArrowLeft = false;
+            keys.ArrowRight = false;
+            dirZones.forEach(z => z.classList.remove("active"));
+
+            // デッドゾーン（中心から14px以上倒したら重なった方向のキーを有効化）
+            const deadZone = 14;
+            if (distance < deadZone) return;
+
+            // 角度（-180度〜180度、右が0度、下が90度、上が-90度）から8方向を判定
+            const deg = Math.atan2(dy, dx) * (180 / Math.PI);
+
+            if (deg >= -22.5 && deg < 22.5) {
+                keys.ArrowRight = true;
+                document.getElementById("zone-R").classList.add("active");
+            } else if (deg >= 22.5 && deg < 67.5) {
+                keys.ArrowDown = true;
+                keys.ArrowRight = true;
+                document.getElementById("zone-DR").classList.add("active");
+            } else if (deg >= 67.5 && deg < 112.5) {
+                keys.ArrowDown = true;
+                document.getElementById("zone-D").classList.add("active");
+            } else if (deg >= 112.5 && deg < 157.5) {
+                keys.ArrowDown = true;
+                keys.ArrowLeft = true;
+                document.getElementById("zone-DL").classList.add("active");
+            } else if (deg >= 157.5 || deg < -157.5) {
+                keys.ArrowLeft = true;
+                document.getElementById("zone-L").classList.add("active");
+            } else if (deg >= -157.5 && deg < -112.5) {
+                keys.ArrowUp = true;
+                keys.ArrowLeft = true;
+                document.getElementById("zone-UL").classList.add("active");
+            } else if (deg >= -112.5 && deg < -67.5) {
+                keys.ArrowUp = true;
+                document.getElementById("zone-U").classList.add("active");
+            } else if (deg >= -67.5 && deg < -22.5) {
+                keys.ArrowUp = true;
+                keys.ArrowRight = true;
+                document.getElementById("zone-UR").classList.add("active");
             }
         }
 
-        // ★ スマホ用：指を滑らせても自動でボタンが切り替わるタッチ制御
-        let activeDpadTouchId = null;
-
-        function updateDpadFromTouch(touch) {
-            // 指の座標の真下にあるHTML要素を取得
-            const elem = document.elementFromPoint(touch.clientX, touch.clientY);
-            const btn = elem ? elem.closest(".ctrl-btn") : null;
-            applyActiveButton(btn);
-        }
-
-        dpad.addEventListener("touchstart", function(e) {
+        // スマホタッチ操作（ベース内どこを触ってもスティックが吸い付いて動く）
+        stickBase.addEventListener("touchstart", function(e) {
             e.preventDefault();
-            if (activeDpadTouchId === null && e.changedTouches.length > 0) {
+            if (activeStickTouchId === null && e.changedTouches.length > 0) {
                 const touch = e.changedTouches[0];
-                activeDpadTouchId = touch.identifier;
-                updateDpadFromTouch(touch);
+                activeStickTouchId = touch.identifier;
+                stickKnob.classList.add("grabbing");
+                updateStickPosition(touch.clientX, touch.clientY);
             }
         }, { passive: false });
 
-        dpad.addEventListener("touchmove", function(e) {
+        stickBase.addEventListener("touchmove", function(e) {
             e.preventDefault();
             for (let i = 0; i < e.changedTouches.length; i++) {
                 const touch = e.changedTouches[i];
-                if (touch.identifier === activeDpadTouchId) {
-                    updateDpadFromTouch(touch);
+                if (touch.identifier === activeStickTouchId) {
+                    updateStickPosition(touch.clientX, touch.clientY);
                     break;
                 }
             }
         }, { passive: false });
 
-        function endDpadTouch(e) {
+        function handleStickTouchEnd(e) {
             for (let i = 0; i < e.changedTouches.length; i++) {
-                if (e.changedTouches[i].identifier === activeDpadTouchId) {
-                    activeDpadTouchId = null;
-                    applyActiveButton(null);
+                if (e.changedTouches[i].identifier === activeStickTouchId) {
+                    activeStickTouchId = null;
+                    resetStick();
                     break;
                 }
             }
         }
 
-        dpad.addEventListener("touchend", endDpadTouch, { passive: false });
-        dpad.addEventListener("touchcancel", endDpadTouch, { passive: false });
+        stickBase.addEventListener("touchend", handleStickTouchEnd, { passive: false });
+        stickBase.addEventListener("touchcancel", handleStickTouchEnd, { passive: false });
 
-        // PCマウス操作（ドラッグでスライド切り替えにも対応）
-        let isMouseDownDpad = false;
-        dpad.addEventListener("mousedown", function(e) {
-            const btn = e.target.closest(".ctrl-btn");
-            if (btn) {
-                isMouseDownDpad = true;
-                applyActiveButton(btn);
-            }
+        // PCマウスドラッグ操作にも対応
+        stickBase.addEventListener("mousedown", function(e) {
+            e.preventDefault();
+            isMouseDraggingStick = true;
+            stickKnob.classList.add("grabbing");
+            updateStickPosition(e.clientX, e.clientY);
         });
         document.addEventListener("mousemove", function(e) {
-            if (!isMouseDownDpad) return;
-            const elem = document.elementFromPoint(e.clientX, e.clientY);
-            const btn = elem ? elem.closest(".ctrl-btn") : null;
-            applyActiveButton(btn);
+            if (!isMouseDraggingStick) return;
+            updateStickPosition(e.clientX, e.clientY);
         });
         document.addEventListener("mouseup", function() {
-            if (isMouseDownDpad) {
-                isMouseDownDpad = false;
-                applyActiveButton(null);
+            if (isMouseDraggingStick) {
+                isMouseDraggingStick = false;
+                resetStick();
             }
         });
 
@@ -482,7 +568,6 @@
                 x += dashDirX * dashSpeed; y += dashDirY * dashSpeed;
                 dashFramesLeft--;
             } else {
-                // 斜め移動のときも上下左右と同じ速さになるよう正規化
                 let moveX = 0;
                 let moveY = 0;
                 if (keys.ArrowUp) moveY -= 1;
@@ -568,8 +653,9 @@
 
         function triggerGameOver() {
             isGameOver = true;
-            activeDpadTouchId = null;
-            applyActiveButton(null);
+            activeStickTouchId = null;
+            isMouseDraggingStick = false;
+            resetStick();
             finalTimeText.textContent = `生き延びた時間: ${elapsedSeconds.toFixed(1)} 秒`;
             gameOverOverlay.style.display = "flex";
         }
@@ -602,8 +688,9 @@
             elapsedSeconds = 0;
             isGameOver = false;
 
-            activeDpadTouchId = null;
-            applyActiveButton(null);
+            activeStickTouchId = null;
+            isMouseDraggingStick = false;
+            resetStick();
 
             gameOverOverlay.style.display = "none";
             gameLoop();
