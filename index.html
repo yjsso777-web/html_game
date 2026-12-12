@@ -41,7 +41,7 @@
             text-align: center;
         }
 
-        /* 縦持ち時の基本レイアウト（上にフィールド、下に左右のボタン） */
+        /* 縦持ち時の基本レイアウト */
         #playArea {
             display: grid;
             grid-template-areas:
@@ -107,19 +107,20 @@
             background-color: #0056b3;
         }
 
-        /* 左側エリア（十字キー） */
+        /* ★ 左側エリア（8方向パッド） */
         .dpad {
             grid-area: left;
             display: grid;
-            grid-template-columns: 52px 52px 52px;
-            grid-template-rows: 52px 52px 52px;
+            grid-template-columns: 50px 50px 50px;
+            grid-template-rows: 50px 50px 50px;
             gap: 4px;
+            touch-action: none;
         }
         .ctrl-btn {
             background-color: #ffffff;
             border: 2px solid #666;
             border-radius: 10px;
-            font-size: 20px;
+            font-size: 18px;
             font-weight: bold;
             color: #333;
             display: flex;
@@ -128,14 +129,22 @@
             cursor: pointer;
             touch-action: none;
         }
+        /* 斜めボタンは少しだけ色味を変えて区別しやすくする */
+        .ctrl-btn.diag {
+            background-color: #f4f7fa;
+            font-size: 16px;
+            color: #555;
+        }
         .ctrl-btn:active, .ctrl-btn.pressed {
             background-color: #cce5ff;
             border-color: #007bff;
+            color: #0056b3;
         }
-        #btnUp    { grid-column: 2; grid-row: 1; }
-        #btnLeft  { grid-column: 1; grid-row: 2; }
-        #btnRight { grid-column: 3; grid-row: 2; }
-        #btnDown  { grid-column: 2; grid-row: 3; }
+        .dpad-center {
+            background-color: #e9ecef;
+            border-radius: 50%;
+            margin: 12px;
+        }
 
         /* 右側エリア（ダッシュボタン） */
         #dashArea {
@@ -165,10 +174,10 @@
             border-color: #777;
         }
 
-        /* ★ スマホ横持ち時（landscape）のレイアウト：左に十字キー・中央にフィールド・右にダッシュ */
+        /* スマホ横持ち時（landscape）のレイアウト */
         @media (orientation: landscape) and (max-height: 550px) {
             p.guide {
-                display: none; /* 横画面では高さを確保するため説明文を非表示 */
+                display: none;
             }
             #statusBar {
                 margin-bottom: 4px;
@@ -185,12 +194,12 @@
             }
             #gameContainer {
                 width: auto;
-                height: 78dvh; /* 画面の高さに収まる正方形サイズに自動調整 */
+                height: 78dvh;
                 max-width: 78dvh;
             }
             .dpad {
-                grid-template-columns: 50px 50px 50px;
-                grid-template-rows: 50px 50px 50px;
+                grid-template-columns: 48px 48px 48px;
+                grid-template-rows: 48px 48px 48px;
             }
             #btnDash {
                 width: 95px;
@@ -201,20 +210,27 @@
 </head>
 <body>
 
-    <p class="guide">矢印キー / ボタンで移動 ／ <strong>Space / DASH</strong>でダッシュ</p>
+    <p class="guide">矢印キー / 8方向パッド（スライド対応）で移動 ／ <strong>Space / DASH</strong>でダッシュ</p>
 
     <div id="statusBar">
         <div id="timeStatus" class="status-box">生存時間: 0.0 秒</div>
         <div id="dashStatus" class="status-box">ダッシュ: OK!</div>
     </div>
 
-    <!-- フィールドと左右ボタンをまとめるエリア -->
     <div id="playArea">
-        <div class="dpad">
-            <button id="btnUp" class="ctrl-btn">▲</button>
-            <button id="btnLeft" class="ctrl-btn">◀</button>
-            <button id="btnRight" class="ctrl-btn">▶</button>
-            <button id="btnDown" class="ctrl-btn">▼</button>
+        <!-- ★ 8方向ボタン（data-dirsに押される方向を設定） -->
+        <div id="dpad" class="dpad">
+            <button class="ctrl-btn diag" data-dirs="ArrowUp,ArrowLeft">↖</button>
+            <button class="ctrl-btn"      data-dirs="ArrowUp">▲</button>
+            <button class="ctrl-btn diag" data-dirs="ArrowUp,ArrowRight">↗</button>
+
+            <button class="ctrl-btn"      data-dirs="ArrowLeft">◀</button>
+            <div class="dpad-center"></div>
+            <button class="ctrl-btn"      data-dirs="ArrowRight">▶</button>
+
+            <button class="ctrl-btn diag" data-dirs="ArrowDown,ArrowLeft">↙</button>
+            <button class="ctrl-btn"      data-dirs="ArrowDown">▼</button>
+            <button class="ctrl-btn diag" data-dirs="ArrowDown,ArrowRight">↘</button>
         </div>
 
         <div id="gameContainer">
@@ -241,6 +257,8 @@
         const finalTimeText = document.getElementById("finalTimeText");
         const continueBtn = document.getElementById("continueBtn");
         const btnDash = document.getElementById("btnDash");
+        const dpad = document.getElementById("dpad");
+        const dirButtons = document.querySelectorAll(".ctrl-btn");
 
         // プレイヤー設定
         let x, y;
@@ -276,6 +294,7 @@
             ArrowLeft: false, ArrowRight: false
         };
 
+        // PCキーボード操作
         document.addEventListener("keydown", function(event) {
             if (event.key in keys) {
                 event.preventDefault();
@@ -293,34 +312,91 @@
             }
         });
 
-        function setupDirectionButton(btnId, keyName) {
-            const btn = document.getElementById(btnId);
+        // ★ 指定したボタン（またはnull）だけをアクティブ状態にする関数
+        function applyActiveButton(targetBtn) {
+            // まず方向キーと見た目をリセット
+            keys.ArrowUp = false;
+            keys.ArrowDown = false;
+            keys.ArrowLeft = false;
+            keys.ArrowRight = false;
+            dirButtons.forEach(btn => btn.classList.remove("pressed"));
 
-            const press = (e) => {
-                e.preventDefault();
-                keys[keyName] = true;
-                btn.classList.add("pressed");
-            };
-            const release = (e) => {
-                e.preventDefault();
-                keys[keyName] = false;
-                btn.classList.remove("pressed");
-            };
-
-            btn.addEventListener("touchstart", press, { passive: false });
-            btn.addEventListener("touchend", release, { passive: false });
-            btn.addEventListener("touchcancel", release, { passive: false });
-
-            btn.addEventListener("mousedown", press);
-            btn.addEventListener("mouseup", release);
-            btn.addEventListener("mouseleave", release);
+            // 対象ボタンがあれば、そのボタンに設定された方向をオンにする
+            if (targetBtn && targetBtn.dataset.dirs) {
+                targetBtn.classList.add("pressed");
+                const dirs = targetBtn.dataset.dirs.split(",");
+                dirs.forEach(dir => {
+                    if (dir in keys) keys[dir] = true;
+                });
+            }
         }
 
-        setupDirectionButton("btnUp", "ArrowUp");
-        setupDirectionButton("btnDown", "ArrowDown");
-        setupDirectionButton("btnLeft", "ArrowLeft");
-        setupDirectionButton("btnRight", "ArrowRight");
+        // ★ スマホ用：指を滑らせても自動でボタンが切り替わるタッチ制御
+        let activeDpadTouchId = null;
 
+        function updateDpadFromTouch(touch) {
+            // 指の座標の真下にあるHTML要素を取得
+            const elem = document.elementFromPoint(touch.clientX, touch.clientY);
+            const btn = elem ? elem.closest(".ctrl-btn") : null;
+            applyActiveButton(btn);
+        }
+
+        dpad.addEventListener("touchstart", function(e) {
+            e.preventDefault();
+            if (activeDpadTouchId === null && e.changedTouches.length > 0) {
+                const touch = e.changedTouches[0];
+                activeDpadTouchId = touch.identifier;
+                updateDpadFromTouch(touch);
+            }
+        }, { passive: false });
+
+        dpad.addEventListener("touchmove", function(e) {
+            e.preventDefault();
+            for (let i = 0; i < e.changedTouches.length; i++) {
+                const touch = e.changedTouches[i];
+                if (touch.identifier === activeDpadTouchId) {
+                    updateDpadFromTouch(touch);
+                    break;
+                }
+            }
+        }, { passive: false });
+
+        function endDpadTouch(e) {
+            for (let i = 0; i < e.changedTouches.length; i++) {
+                if (e.changedTouches[i].identifier === activeDpadTouchId) {
+                    activeDpadTouchId = null;
+                    applyActiveButton(null);
+                    break;
+                }
+            }
+        }
+
+        dpad.addEventListener("touchend", endDpadTouch, { passive: false });
+        dpad.addEventListener("touchcancel", endDpadTouch, { passive: false });
+
+        // PCマウス操作（ドラッグでスライド切り替えにも対応）
+        let isMouseDownDpad = false;
+        dpad.addEventListener("mousedown", function(e) {
+            const btn = e.target.closest(".ctrl-btn");
+            if (btn) {
+                isMouseDownDpad = true;
+                applyActiveButton(btn);
+            }
+        });
+        document.addEventListener("mousemove", function(e) {
+            if (!isMouseDownDpad) return;
+            const elem = document.elementFromPoint(e.clientX, e.clientY);
+            const btn = elem ? elem.closest(".ctrl-btn") : null;
+            applyActiveButton(btn);
+        });
+        document.addEventListener("mouseup", function() {
+            if (isMouseDownDpad) {
+                isMouseDownDpad = false;
+                applyActiveButton(null);
+            }
+        });
+
+        // ダッシュボタンのイベント
         btnDash.addEventListener("touchstart", function(e) {
             e.preventDefault();
             tryDash();
@@ -406,10 +482,19 @@
                 x += dashDirX * dashSpeed; y += dashDirY * dashSpeed;
                 dashFramesLeft--;
             } else {
-                if (keys.ArrowUp) y -= speed;
-                if (keys.ArrowDown) y += speed;
-                if (keys.ArrowLeft) x -= speed;
-                if (keys.ArrowRight) x += speed;
+                // 斜め移動のときも上下左右と同じ速さになるよう正規化
+                let moveX = 0;
+                let moveY = 0;
+                if (keys.ArrowUp) moveY -= 1;
+                if (keys.ArrowDown) moveY += 1;
+                if (keys.ArrowLeft) moveX -= 1;
+                if (keys.ArrowRight) moveX += 1;
+
+                if (moveX !== 0 || moveY !== 0) {
+                    const len = Math.hypot(moveX, moveY);
+                    x += (moveX / len) * speed;
+                    y += (moveY / len) * speed;
+                }
             }
 
             if (x < 0) x = 0;
@@ -483,6 +568,8 @@
 
         function triggerGameOver() {
             isGameOver = true;
+            activeDpadTouchId = null;
+            applyActiveButton(null);
             finalTimeText.textContent = `生き延びた時間: ${elapsedSeconds.toFixed(1)} 秒`;
             gameOverOverlay.style.display = "flex";
         }
@@ -515,8 +602,8 @@
             elapsedSeconds = 0;
             isGameOver = false;
 
-            keys.ArrowUp = false; keys.ArrowDown = false;
-            keys.ArrowLeft = false; keys.ArrowRight = false;
+            activeDpadTouchId = null;
+            applyActiveButton(null);
 
             gameOverOverlay.style.display = "none";
             gameLoop();
