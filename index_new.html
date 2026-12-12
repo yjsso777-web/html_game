@@ -1,0 +1,485 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <!-- ★ iPhoneで画面幅を合わせ、ダブルタップズームを防止する設定 -->
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>敵から逃げるゲーム</title>
+    <style>
+        body {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            background-color: #f0f0f0;
+            font-family: sans-serif;
+            margin: 10px 0;
+            /* ★ スマホで長押し選択やスクロール暴発を防ぐ */
+            user-select: none;
+            -webkit-user-select: none;
+            touch-action: manipulation;
+        }
+        p.guide {
+            font-size: 14px;
+            margin: 4px 10px 8px 10px;
+            text-align: center;
+        }
+        #statusBar {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 8px;
+        }
+        .status-box {
+            font-size: 14px;
+            font-weight: bold;
+            padding: 6px 12px;
+            border-radius: 6px;
+            background-color: white;
+            border: 1px solid #ccc;
+            min-width: 135px;
+            text-align: center;
+        }
+        #gameContainer {
+            position: relative;
+            width: 92vw;
+            max-width: 400px;
+            aspect-ratio: 1 / 1;
+        }
+        canvas {
+            width: 100%;
+            height: 100%;
+            background-color: white;
+            border: 2px solid #333;
+            display: block;
+            box-sizing: border-box;
+        }
+        #gameOverOverlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.7);
+            color: white;
+            display: none;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            text-align: center;
+        }
+        #gameOverOverlay h2 {
+            font-size: 32px;
+            margin: 0 0 10px 0;
+            color: #ff4d4d;
+        }
+        #finalTimeText {
+            font-size: 18px;
+            margin: 0 0 20px 0;
+        }
+        #continueBtn {
+            padding: 12px 28px;
+            font-size: 18px;
+            font-weight: bold;
+            color: white;
+            background-color: #007bff;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+        }
+        #continueBtn:hover {
+            background-color: #0056b3;
+        }
+
+        /* ★ スマホ用バーチャルコントローラーのスタイル */
+        #mobileControls {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            width: 92vw;
+            max-width: 400px;
+            margin-top: 14px;
+            padding: 0 10px;
+            box-sizing: border-box;
+        }
+        /* 十字キーのグリッド配置 */
+        .dpad {
+            display: grid;
+            grid-template-columns: 56px 56px 56px;
+            grid-template-rows: 56px 56px 56px;
+            gap: 4px;
+        }
+        .ctrl-btn {
+            background-color: #ffffff;
+            border: 2px solid #666;
+            border-radius: 10px;
+            font-size: 22px;
+            font-weight: bold;
+            color: #333;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            cursor: pointer;
+            touch-action: none;
+        }
+        .ctrl-btn:active, .ctrl-btn.pressed {
+            background-color: #cce5ff;
+            border-color: #007bff;
+        }
+        /* 十字キーの位置指定 */
+        #btnUp    { grid-column: 2; grid-row: 1; }
+        #btnLeft  { grid-column: 1; grid-row: 2; }
+        #btnRight { grid-column: 3; grid-row: 2; }
+        #btnDown  { grid-column: 2; grid-row: 3; }
+
+        /* ダッシュボタン */
+        #btnDash {
+            width: 100px;
+            height: 100px;
+            border-radius: 50%;
+            background-color: #007bff;
+            color: white;
+            border: 3px solid #0056b3;
+            font-size: 18px;
+            font-weight: bold;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.2);
+            touch-action: none;
+        }
+        #btnDash:active {
+            background-color: #0056b3;
+            transform: scale(0.95);
+        }
+        #btnDash.cooldown {
+            background-color: #999;
+            border-color: #777;
+        }
+    </style>
+</head>
+<body>
+
+    <p class="guide">矢印キー / 下のボタンで移動 ／ <strong>Space / DASH</strong>でダッシュ</p>
+
+    <div id="statusBar">
+        <div id="timeStatus" class="status-box">生存時間: 0.0 秒</div>
+        <div id="dashStatus" class="status-box">ダッシュ: OK!</div>
+    </div>
+
+    <div id="gameContainer">
+        <canvas id="gameCanvas" width="400" height="400"></canvas>
+        <div id="gameOverOverlay">
+            <h2>GAME OVER</h2>
+            <p id="finalTimeText">生き延びた時間: 0.0 秒</p>
+            <button id="continueBtn">コンティニュー</button>
+        </div>
+    </div>
+
+    <!-- ★ スマホ用コントローラー（十字キー ＋ ダッシュボタン） -->
+    <div id="mobileControls">
+        <div class="dpad">
+            <button id="btnUp" class="ctrl-btn">▲</button>
+            <button id="btnLeft" class="ctrl-btn">◀</button>
+            <button id="btnRight" class="ctrl-btn">▶</button>
+            <button id="btnDown" class="ctrl-btn">▼</button>
+        </div>
+        <button id="btnDash">DASH</button>
+    </div>
+
+    <script>
+        const canvas = document.getElementById("gameCanvas");
+        const ctx = canvas.getContext("2d");
+
+        const timeStatusEl = document.getElementById("timeStatus");
+        const dashStatusEl = document.getElementById("dashStatus");
+        const gameOverOverlay = document.getElementById("gameOverOverlay");
+        const finalTimeText = document.getElementById("finalTimeText");
+        const continueBtn = document.getElementById("continueBtn");
+        const btnDash = document.getElementById("btnDash");
+
+        // プレイヤー設定
+        let x, y;
+        const size = 30;
+        const speed = 4;
+
+        // ダッシュ設定
+        const dashSpeed = 16;
+        const dashDuration = 8;
+        const dashCooldownTime = 3000;
+        let dashFramesLeft = 0;
+        let dashDirX = 0;
+        let dashDirY = 0;
+        let lastDashTime = 0;
+
+        // 敵の設定
+        let enemies = [];
+        let pendingSpawns = [];
+        const enemySize = 30;
+        const enemySpeed = 2.2;
+        const spawnInterval = 4000;
+        const spawnWarningDuration = 1000;
+        let nextWarningTime = 0;
+
+        // 状態管理
+        let startTime = 0;
+        let elapsedSeconds = 0;
+        let isGameOver = false;
+        let animationFrameId = null;
+
+        const keys = {
+            ArrowUp: false, ArrowDown: false,
+            ArrowLeft: false, ArrowRight: false
+        };
+
+        // PCキーボード操作
+        document.addEventListener("keydown", function(event) {
+            if (event.key in keys) {
+                event.preventDefault();
+                keys[event.key] = true;
+            }
+            if (event.code === "Space") {
+                event.preventDefault();
+                tryDash();
+            }
+        });
+
+        document.addEventListener("keyup", function(event) {
+            if (event.key in keys) {
+                keys[event.key] = false;
+            }
+        });
+
+        // ★ スマホの十字キーにタッチイベント＆マウスイベントを紐づける関数
+        function setupDirectionButton(btnId, keyName) {
+            const btn = document.getElementById(btnId);
+
+            const press = (e) => {
+                e.preventDefault();
+                keys[keyName] = true;
+                btn.classList.add("pressed");
+            };
+            const release = (e) => {
+                e.preventDefault();
+                keys[keyName] = false;
+                btn.classList.remove("pressed");
+            };
+
+            // タッチ操作（iPhone用）
+            btn.addEventListener("touchstart", press, { passive: false });
+            btn.addEventListener("touchend", release, { passive: false });
+            btn.addEventListener("touchcancel", release, { passive: false });
+
+            // マウス操作（PCで画面上のボタンを押したとき用）
+            btn.addEventListener("mousedown", press);
+            btn.addEventListener("mouseup", release);
+            btn.addEventListener("mouseleave", release);
+        }
+
+        setupDirectionButton("btnUp", "ArrowUp");
+        setupDirectionButton("btnDown", "ArrowDown");
+        setupDirectionButton("btnLeft", "ArrowLeft");
+        setupDirectionButton("btnRight", "ArrowRight");
+
+        // ★ スマホ用ダッシュボタンのイベント
+        btnDash.addEventListener("touchstart", function(e) {
+            e.preventDefault();
+            tryDash();
+        }, { passive: false });
+
+        btnDash.addEventListener("mousedown", function(e) {
+            e.preventDefault();
+            tryDash();
+        });
+
+        continueBtn.addEventListener("click", function() {
+            initGame();
+        });
+
+        function getRandomSpawnPos() {
+            const margin = 10;
+            const side = Math.floor(Math.random() * 4);
+            let ex, ey;
+
+            if (side === 0) {
+                ex = margin + Math.random() * (canvas.width - enemySize - margin * 2);
+                ey = margin;
+            } else if (side === 1) {
+                ex = canvas.width - enemySize - margin;
+                ey = margin + Math.random() * (canvas.height - enemySize - margin * 2);
+            } else if (side === 2) {
+                ex = margin + Math.random() * (canvas.width - enemySize - margin * 2);
+                ey = canvas.height - enemySize - margin;
+            } else {
+                ex = margin;
+                ey = margin + Math.random() * (canvas.height - enemySize - margin * 2);
+            }
+            return { x: ex, y: ey };
+        }
+
+        function scheduleEnemySpawn(now) {
+            const pos = getRandomSpawnPos();
+            pendingSpawns.push({ x: pos.x, y: pos.y, scheduledAt: now });
+        }
+
+        function tryDash() {
+            if (isGameOver) return;
+            const now = Date.now();
+            if (now - lastDashTime < dashCooldownTime) return;
+
+            let dirX = 0; let dirY = 0;
+            if (keys.ArrowUp) dirY -= 1;
+            if (keys.ArrowDown) dirY += 1;
+            if (keys.ArrowLeft) dirX -= 1;
+            if (keys.ArrowRight) dirX += 1;
+
+            if (dirX === 0 && dirY === 0) return;
+
+            const length = Math.hypot(dirX, dirY);
+            dashDirX = dirX / length;
+            dashDirY = dirY / length;
+
+            dashFramesLeft = dashDuration;
+            lastDashTime = now;
+        }
+
+        function updateUI(now) {
+            elapsedSeconds = (now - startTime) / 1000;
+            timeStatusEl.textContent = `生存時間: ${elapsedSeconds.toFixed(1)} 秒`;
+
+            const dashElapsed = now - lastDashTime;
+            if (dashElapsed >= dashCooldownTime) {
+                dashStatusEl.textContent = "ダッシュ: OK!";
+                dashStatusEl.style.color = "#007bff";
+                btnDash.classList.remove("cooldown");
+            } else {
+                const remaining = ((dashCooldownTime - dashElapsed) / 1000).toFixed(1);
+                dashStatusEl.textContent = `ダッシュ: あと ${remaining} 秒`;
+                dashStatusEl.style.color = "#888";
+                btnDash.classList.add("cooldown");
+            }
+        }
+
+        function update() {
+            const now = Date.now();
+
+            if (dashFramesLeft > 0) {
+                x += dashDirX * dashSpeed; y += dashDirY * dashSpeed;
+                dashFramesLeft--;
+            } else {
+                if (keys.ArrowUp) y -= speed;
+                if (keys.ArrowDown) y += speed;
+                if (keys.ArrowLeft) x -= speed;
+                if (keys.ArrowRight) x += speed;
+            }
+
+            if (x < 0) x = 0;
+            if (x + size > canvas.width) x = canvas.width - size;
+            if (y < 0) y = 0;
+            if (y + size > canvas.height) y = canvas.height - size;
+
+            if (now >= nextWarningTime) {
+                scheduleEnemySpawn(now);
+                nextWarningTime += spawnInterval;
+            }
+
+            for (let i = pendingSpawns.length - 1; i >= 0; i--) {
+                const pending = pendingSpawns[i];
+                if (now - pending.scheduledAt >= spawnWarningDuration) {
+                    enemies.push({ x: pending.x, y: pending.y });
+                    pendingSpawns.splice(i, 1);
+                }
+            }
+
+            for (let i = 0; i < enemies.length; i++) {
+                const enemy = enemies[i];
+                const dx = x - enemy.x;
+                const dy = y - enemy.y;
+                const distance = Math.hypot(dx, dy);
+
+                if (distance > 0) {
+                    enemy.x += (dx / distance) * enemySpeed;
+                    enemy.y += (dy / distance) * enemySpeed;
+                }
+
+                if (x < enemy.x + enemySize && x + size > enemy.x &&
+                    y < enemy.y + enemySize && y + size > enemy.y) {
+                    triggerGameOver();
+                    return;
+                }
+            }
+
+            updateUI(now);
+        }
+
+        function draw() {
+            const now = Date.now();
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+            // プレイヤー
+            ctx.fillStyle = dashFramesLeft > 0 ? "#00bfff" : "blue";
+            ctx.fillRect(x, y, size, size);
+
+            // 点滅処理
+            for (let i = 0; i < pendingSpawns.length; i++) {
+                const pending = pendingSpawns[i];
+                const elapsed = now - pending.scheduledAt;
+
+                if ((elapsed >= 0 && elapsed < 250) || (elapsed >= 500 && elapsed < 750)) {
+                    ctx.fillStyle = "rgba(255, 0, 0, 0.35)";
+                    ctx.fillRect(pending.x, pending.y, enemySize, enemySize);
+
+                    ctx.strokeStyle = "red";
+                    ctx.lineWidth = 2;
+                    ctx.strokeRect(pending.x, pending.y, enemySize, enemySize);
+                }
+            }
+
+            // 本物の敵
+            ctx.fillStyle = "red";
+            for (let i = 0; i < enemies.length; i++) {
+                ctx.fillRect(enemies[i].x, enemies[i].y, enemySize, enemySize);
+            }
+        }
+
+        function triggerGameOver() {
+            isGameOver = true;
+            finalTimeText.textContent = `生き延びた時間: ${elapsedSeconds.toFixed(1)} 秒`;
+            gameOverOverlay.style.display = "flex";
+        }
+
+        function gameLoop() {
+            if (!isGameOver) {
+                update();
+                draw();
+                animationFrameId = requestAnimationFrame(gameLoop);
+            }
+        }
+
+        function initGame() {
+            if (animationFrameId) cancelAnimationFrame(animationFrameId);
+
+            const now = Date.now();
+            x = 185; y = 185;
+            dashFramesLeft = 0;
+            lastDashTime = now - dashCooldownTime;
+
+            enemies = [];
+            pendingSpawns = [];
+
+            const firstPos = getRandomSpawnPos();
+            enemies.push({ x: firstPos.x, y: firstPos.y });
+
+            nextWarningTime = now + (spawnInterval - spawnWarningDuration);
+
+            startTime = now;
+            elapsedSeconds = 0;
+            isGameOver = false;
+
+            keys.ArrowUp = false; keys.ArrowDown = false;
+            keys.ArrowLeft = false; keys.ArrowRight = false;
+
+            gameOverOverlay.style.display = "none";
+            gameLoop();
+        }
+
+        initGame();
+    </script>
+
+</body>
+</html>
