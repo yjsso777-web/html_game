@@ -30,23 +30,23 @@
             align-items: center;
             flex-wrap: wrap;
             justify-content: center;
-            gap: 6px;
+            gap: 5px;
             margin-bottom: 8px;
         }
         .status-box {
-            font-size: 13px;
+            font-size: 12px;
             font-weight: bold;
-            padding: 5px 10px;
+            padding: 4px 8px;
             border-radius: 6px;
             background-color: white;
             border: 1px solid #ccc;
-            min-width: 112px;
+            min-width: 96px;
             text-align: center;
         }
         #pauseBtn {
-            font-size: 13px;
+            font-size: 12px;
             font-weight: bold;
-            padding: 5px 12px;
+            padding: 4px 10px;
             border-radius: 6px;
             background-color: #6c757d;
             color: white;
@@ -213,23 +213,29 @@
             background: radial-gradient(circle at 35% 35%, #66b2ff, #0052a3);
         }
 
-        /* 右側エリア（ダッシュボタン ＋ ビッグバンボタン） */
+        /* 右側エリア（ダッシュ・ビッグバン・Slept Fall） */
         #actionArea {
             grid-area: right;
             display: flex;
             flex-direction: column;
-            gap: 10px;
+            gap: 8px;
+            justify-content: center;
+            align-items: center;
+        }
+        #subSkillRow {
+            display: flex;
+            gap: 8px;
             justify-content: center;
             align-items: center;
         }
         #btnDash {
-            width: 86px;
-            height: 86px;
+            width: 82px;
+            height: 82px;
             border-radius: 50%;
             background-color: #007bff;
             color: white;
             border: 3px solid #0056b3;
-            font-size: 16px;
+            font-size: 15px;
             font-weight: bold;
             box-shadow: 0 4px 6px rgba(0,0,0,0.2);
             touch-action: none;
@@ -244,13 +250,13 @@
         }
 
         #btnBigBang {
-            width: 78px;
-            height: 78px;
+            width: 72px;
+            height: 72px;
             border-radius: 50%;
             background-color: #ff6b00;
             color: white;
             border: 3px solid #cc5500;
-            font-size: 13px;
+            font-size: 12px;
             font-weight: bold;
             line-height: 1.15;
             box-shadow: 0 4px 6px rgba(0,0,0,0.2);
@@ -271,6 +277,30 @@
             color: white;
         }
 
+        /* ★ Slept Fall ボタン（紫色） */
+        #btnSleptFall {
+            width: 72px;
+            height: 72px;
+            border-radius: 50%;
+            background-color: #7b2cbf;
+            color: white;
+            border: 3px solid #5a189a;
+            font-size: 12px;
+            font-weight: bold;
+            line-height: 1.15;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.2);
+            touch-action: none;
+        }
+        #btnSleptFall:active {
+            background-color: #5a189a;
+            transform: scale(0.95);
+        }
+        #btnSleptFall.cooldown {
+            background-color: #999;
+            border-color: #777;
+            color: white;
+        }
+
         /* スマホ横持ち時（landscape）のレイアウト */
         @media (orientation: landscape) and (max-height: 550px) {
             p.guide {
@@ -281,18 +311,18 @@
             }
             .status-box {
                 font-size: 11px;
-                padding: 3px 8px;
-                min-width: 98px;
+                padding: 3px 7px;
+                min-width: 86px;
             }
             #pauseBtn {
                 font-size: 11px;
-                padding: 3px 9px;
+                padding: 3px 8px;
             }
             #playArea {
                 grid-template-areas: "left board right";
                 grid-template-columns: 1fr auto 1fr;
-                max-width: 96vw;
-                gap: 12px;
+                max-width: 98vw;
+                gap: 10px;
             }
             #gameContainer {
                 width: auto;
@@ -300,42 +330,46 @@
                 max-width: 78dvh;
             }
             #stickBase {
-                width: 152px;
-                height: 152px;
+                width: 148px;
+                height: 148px;
             }
-            #zone-U  { top: 7px;    left: 59px; }
-            #zone-UR { top: 22px;   right: 22px; }
-            #zone-R  { top: 59px;   right: 7px; }
-            #zone-DR { bottom: 22px; right: 22px; }
-            #zone-D  { bottom: 7px; left: 59px; }
-            #zone-DL { bottom: 22px; left: 22px; }
-            #zone-L  { top: 59px;   left: 7px; }
-            #zone-UL { top: 22px;   left: 22px; }
+            #zone-U  { top: 7px;    left: 57px; }
+            #zone-UR { top: 21px;   right: 21px; }
+            #zone-R  { top: 57px;   right: 7px; }
+            #zone-DR { bottom: 21px; right: 21px; }
+            #zone-D  { bottom: 7px; left: 57px; }
+            #zone-DL { bottom: 21px; left: 21px; }
+            #zone-L  { top: 57px;   left: 7px; }
+            #zone-UL { top: 21px;   left: 21px; }
 
             #actionArea {
-                gap: 10px;
+                gap: 8px;
+            }
+            #subSkillRow {
+                gap: 8px;
             }
             #btnDash {
-                width: 78px;
-                height: 78px;
-                font-size: 15px;
+                width: 74px;
+                height: 74px;
+                font-size: 14px;
             }
-            #btnBigBang {
-                width: 70px;
-                height: 70px;
-                font-size: 12px;
+            #btnBigBang, #btnSleptFall {
+                width: 64px;
+                height: 64px;
+                font-size: 11px;
             }
         }
     </style>
 </head>
 <body>
 
-    <p class="guide">矢印 / スティック移動 ／ <strong>Space</strong>:ダッシュ ／ <strong>A</strong>:ビッグバン ／ <strong>Q</strong>:ポーズ</p>
+    <p class="guide">矢印 / スティック移動 ／ <strong>Space</strong>:ダッシュ ／ <strong>A</strong>:ビッグバン ／ <strong>S</strong>:Slept Fall ／ <strong>Q</strong>:ポーズ</p>
 
     <div id="statusBar">
         <div id="timeStatus" class="status-box">生存: 0.0 秒</div>
         <div id="dashStatus" class="status-box">ダッシュ: OK!</div>
         <div id="bigBangStatus" class="status-box">ビッグバン: OK!</div>
+        <div id="sleptFallStatus" class="status-box">Slept Fall: OK!</div>
         <button id="pauseBtn">ポーズ (Q)</button>
     </div>
 
@@ -378,7 +412,10 @@
 
         <div id="actionArea">
             <button id="btnDash">DASH</button>
-            <button id="btnBigBang">BIG<br>BANG</button>
+            <div id="subSkillRow">
+                <button id="btnBigBang">BIG<br>BANG</button>
+                <button id="btnSleptFall">SLEPT<br>FALL</button>
+            </div>
         </div>
     </div>
 
@@ -389,6 +426,7 @@
         const timeStatusEl = document.getElementById("timeStatus");
         const dashStatusEl = document.getElementById("dashStatus");
         const bigBangStatusEl = document.getElementById("bigBangStatus");
+        const sleptFallStatusEl = document.getElementById("sleptFallStatus");
         const pauseBtn = document.getElementById("pauseBtn");
 
         const gameOverOverlay = document.getElementById("gameOverOverlay");
@@ -402,6 +440,7 @@
 
         const btnDash = document.getElementById("btnDash");
         const btnBigBang = document.getElementById("btnBigBang");
+        const btnSleptFall = document.getElementById("btnSleptFall");
         const stickBase = document.getElementById("stickBase");
         const stickKnob = document.getElementById("stickKnob");
         const dirZones = document.querySelectorAll(".dir-zone");
@@ -421,15 +460,24 @@
         let lastDashTime = 0;
 
         // ビッグバン設定
-        const bigBangCooldownTime = 6000;   // 6秒に1回使用可能
-        const bigBangChargeDuration = 1000; // 押してから1秒後に発動
-        const bigBangSlowMultiplier = 0.5;  // 溜め中は移動速度50%減少（0.5倍）
-        const bigBangKnockbackFrames = 10;  // 何フレームかけて端へ吹き飛ぶか
-        const bigBangWaveDuration = 450;    // ギザギザ衝撃波エフェクトの表示時間(ms)
+        const bigBangCooldownTime = 6000;
+        const bigBangChargeDuration = 1000;
+        const bigBangSlowMultiplier = 0.5;
+        const bigBangKnockbackFrames = 10;
+        const bigBangWaveDuration = 450;
         let lastBigBangStartTime = 0;
         let isChargingBigBang = false;
         let bigBangChargeStartTime = 0;
         let bigBangWave = null;
+
+        // ★ Slept Fall 設定
+        const sleptFallCooldownTime = 8000;  // 8秒に1回使用可能
+        const sleptFallRadius = 120;         // 半径120px（プレイヤーの正方形4つ分）
+        const sleptFallSlowDuration = 3000;  // 3秒間スロー
+        const sleptFallSpeedMultiplier = 0.2; // 80%減少（通常の0.2倍速）
+        const sleptFallWaveDuration = 550;   // 範囲円エフェクトの表示時間(ms)
+        let lastSleptFallTime = 0;
+        let sleptFallWave = null;            // { x, y, startTime }
 
         // 敵の設定
         let enemies = [];
@@ -439,7 +487,7 @@
         const spawnInterval = 4000;
         const spawnWarningDuration = 1000;
         let nextWarningTime = 0;
-        let spawnWaveCount = 0; // ★ 敵が増えるタイミングの回数カウント
+        let spawnWaveCount = 0;
 
         // 状態管理
         let startTime = 0;
@@ -484,6 +532,10 @@
             if (keyLower === "a") {
                 event.preventDefault();
                 tryBigBang();
+            }
+            if (keyLower === "s") {
+                event.preventDefault();
+                trySleptFall();
             }
         });
 
@@ -533,15 +585,25 @@
                     startTime += totalStoppedDuration;
                     lastDashTime += totalStoppedDuration;
                     lastBigBangStartTime += totalStoppedDuration;
+                    lastSleptFallTime += totalStoppedDuration;
+
                     if (isChargingBigBang) {
                         bigBangChargeStartTime += totalStoppedDuration;
                     }
                     if (bigBangWave) {
                         bigBangWave.startTime += totalStoppedDuration;
                     }
+                    if (sleptFallWave) {
+                        sleptFallWave.startTime += totalStoppedDuration;
+                    }
                     nextWarningTime += totalStoppedDuration;
                     for (let i = 0; i < pendingSpawns.length; i++) {
                         pendingSpawns[i].scheduledAt += totalStoppedDuration;
+                    }
+                    for (let i = 0; i < enemies.length; i++) {
+                        if (enemies[i].slowUntil > 0) {
+                            enemies[i].slowUntil += totalStoppedDuration;
+                        }
                     }
 
                     gameLoop();
@@ -711,6 +773,16 @@
             if (!isPaused && !isCountingDown && !isGameOver) tryBigBang();
         });
 
+        btnSleptFall.addEventListener("touchstart", function(e) {
+            e.preventDefault();
+            if (!isPaused && !isCountingDown && !isGameOver) trySleptFall();
+        }, { passive: false });
+
+        btnSleptFall.addEventListener("mousedown", function(e) {
+            e.preventDefault();
+            if (!isPaused && !isCountingDown && !isGameOver) trySleptFall();
+        });
+
         continueBtn.addEventListener("click", function() {
             initGame();
         });
@@ -736,16 +808,15 @@
             return { x: ex, y: ey };
         }
 
-        // ★ 4の倍数回目のときは4方の角すべてから、それ以外はランダムな1箇所からスポーン予約
         function scheduleEnemySpawn(now) {
             spawnWaveCount++;
             if (spawnWaveCount % 4 === 0) {
                 const margin = 10;
                 const corners = [
-                    { x: margin, y: margin },                                                   // 左上
-                    { x: canvas.width - enemySize - margin, y: margin },                        // 右上
-                    { x: margin, y: canvas.height - enemySize - margin },                       // 左下
-                    { x: canvas.width - enemySize - margin, y: canvas.height - enemySize - margin } // 右下
+                    { x: margin, y: margin },
+                    { x: canvas.width - enemySize - margin, y: margin },
+                    { x: margin, y: canvas.height - enemySize - margin },
+                    { x: canvas.width - enemySize - margin, y: canvas.height - enemySize - margin }
                 ];
                 for (let i = 0; i < corners.length; i++) {
                     pendingSpawns.push({ x: corners[i].x, y: corners[i].y, scheduledAt: now });
@@ -777,7 +848,6 @@
             lastDashTime = now;
         }
 
-        // ビッグバン開始（1秒間の溜めに入る）
         function tryBigBang() {
             if (isGameOver || isPaused || isCountingDown) return;
             const now = Date.now();
@@ -789,7 +859,6 @@
             lastBigBangStartTime = now;
         }
 
-        // ビッグバン発動（全敵に画面端までの吹き飛び目標地点とフレーム数をセット）
         function executeBigBang(now) {
             isChargingBigBang = false;
 
@@ -849,10 +918,40 @@
             };
         }
 
+        // ★ Slept Fall 発動（プレイヤー中心の半径120px内の敵を3秒間80%減速）
+        function trySleptFall() {
+            if (isGameOver || isPaused || isCountingDown) return;
+            const now = Date.now();
+            if (now - lastSleptFallTime < sleptFallCooldownTime) return;
+
+            lastSleptFallTime = now;
+            const playerCenterX = x + size / 2;
+            const playerCenterY = y + size / 2;
+
+            for (let i = 0; i < enemies.length; i++) {
+                const enemy = enemies[i];
+                const enemyCenterX = enemy.x + enemySize / 2;
+                const enemyCenterY = enemy.y + enemySize / 2;
+                const dist = Math.hypot(enemyCenterX - playerCenterX, enemyCenterY - playerCenterY);
+
+                // 円形範囲（半径120px＋敵の半径分）に接触・内包される敵にスロー付与
+                if (dist <= sleptFallRadius + enemySize / 2) {
+                    enemy.slowUntil = now + sleptFallSlowDuration;
+                }
+            }
+
+            sleptFallWave = {
+                x: playerCenterX,
+                y: playerCenterY,
+                startTime: now
+            };
+        }
+
         function updateUI(now) {
             elapsedSeconds = (now - startTime) / 1000;
             timeStatusEl.textContent = `生存: ${elapsedSeconds.toFixed(1)} 秒`;
 
+            // ダッシュ表示
             const dashElapsed = now - lastDashTime;
             if (dashElapsed >= dashCooldownTime) {
                 dashStatusEl.textContent = "ダッシュ: OK!";
@@ -865,6 +964,7 @@
                 btnDash.classList.add("cooldown");
             }
 
+            // ビッグバン表示
             if (isChargingBigBang) {
                 const chargeLeft = Math.max(0, (bigBangChargeDuration - (now - bigBangChargeStartTime)) / 1000).toFixed(1);
                 bigBangStatusEl.textContent = `溜め中: ${chargeLeft}s`;
@@ -884,6 +984,19 @@
                     bigBangStatusEl.style.color = "#888";
                     btnBigBang.classList.add("cooldown");
                 }
+            }
+
+            // Slept Fall 表示
+            const sfElapsed = now - lastSleptFallTime;
+            if (sfElapsed >= sleptFallCooldownTime) {
+                sleptFallStatusEl.textContent = "Slept Fall: OK!";
+                sleptFallStatusEl.style.color = "#7b2cbf";
+                btnSleptFall.classList.remove("cooldown");
+            } else {
+                const remaining = ((sleptFallCooldownTime - sfElapsed) / 1000).toFixed(1);
+                sleptFallStatusEl.textContent = `Slept: ${remaining}s`;
+                sleptFallStatusEl.style.color = "#888";
+                btnSleptFall.classList.add("cooldown");
             }
         }
 
@@ -928,7 +1041,7 @@
             for (let i = pendingSpawns.length - 1; i >= 0; i--) {
                 const pending = pendingSpawns[i];
                 if (now - pending.scheduledAt >= spawnWarningDuration) {
-                    enemies.push({ x: pending.x, y: pending.y, knockback: null });
+                    enemies.push({ x: pending.x, y: pending.y, knockback: null, slowUntil: 0 });
                     pendingSpawns.splice(i, 1);
                 }
             }
@@ -956,13 +1069,17 @@
                     continue;
                 }
 
+                // ★ Slept Fall のスロー判定（3秒間は速度80%減少＝0.2倍速）
+                const isSlowed = now < enemy.slowUntil;
+                const currentEnemySpeed = isSlowed ? enemySpeed * sleptFallSpeedMultiplier : enemySpeed;
+
                 const dx = x - enemy.x;
                 const dy = y - enemy.y;
                 const distance = Math.hypot(dx, dy);
 
                 if (distance > 0) {
-                    enemy.x += (dx / distance) * enemySpeed;
-                    enemy.y += (dy / distance) * enemySpeed;
+                    enemy.x += (dx / distance) * currentEnemySpeed;
+                    enemy.y += (dy / distance) * currentEnemySpeed;
                 }
 
                 if (x < enemy.x + enemySize && x + size > enemy.x &&
@@ -1001,6 +1118,35 @@
 
         function draw(renderTime = Date.now()) {
             ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+            // ★ Slept Fall 発動時の円形範囲エフェクト（半径120pxの紫色の円）
+            if (sleptFallWave) {
+                const waveElapsed = renderTime - sleptFallWave.startTime;
+                if (waveElapsed < sleptFallWaveDuration) {
+                    const progress = waveElapsed / sleptFallWaveDuration;
+                    const alpha = 1 - progress;
+
+                    ctx.save();
+                    // 効果範囲（半径120px）を示す塗りつぶしと外周リング
+                    ctx.beginPath();
+                    ctx.arc(sleptFallWave.x, sleptFallWave.y, sleptFallRadius, 0, Math.PI * 2);
+                    ctx.fillStyle = `rgba(123, 44, 191, ${alpha * 0.22})`;
+                    ctx.fill();
+                    ctx.lineWidth = 3;
+                    ctx.strokeStyle = `rgba(123, 44, 191, ${alpha * 0.9})`;
+                    ctx.stroke();
+
+                    // 内側から広がる波紋リング
+                    ctx.beginPath();
+                    ctx.arc(sleptFallWave.x, sleptFallWave.y, sleptFallRadius * progress, 0, Math.PI * 2);
+                    ctx.lineWidth = 2;
+                    ctx.strokeStyle = `rgba(157, 78, 221, ${alpha * 0.75})`;
+                    ctx.stroke();
+                    ctx.restore();
+                } else {
+                    sleptFallWave = null;
+                }
+            }
 
             // ビッグバン溜め中の収束リングエフェクト
             if (isChargingBigBang) {
@@ -1041,15 +1187,23 @@
                 }
             }
 
-            // 本物の敵（吹き飛び中は残像つきで描画）
+            // 本物の敵（吹き飛び残像・スロー状態表示つき）
             for (let i = 0; i < enemies.length; i++) {
                 const enemy = enemies[i];
                 if (enemy.knockback) {
                     ctx.fillStyle = "rgba(255, 100, 100, 0.35)";
                     ctx.fillRect(enemy.knockback.prevX, enemy.knockback.prevY, enemySize, enemySize);
                 }
-                ctx.fillStyle = "red";
+
+                const isSlowed = renderTime < enemy.slowUntil;
+                ctx.fillStyle = isSlowed ? "#7b2cbf" : "red";
                 ctx.fillRect(enemy.x, enemy.y, enemySize, enemySize);
+
+                if (isSlowed) {
+                    ctx.strokeStyle = "#e0aaff";
+                    ctx.lineWidth = 2;
+                    ctx.strokeRect(enemy.x + 1, enemy.y + 1, enemySize - 2, enemySize - 2);
+                }
             }
 
             // ビッグバン発動時の円形ギザギザ衝撃波エフェクト
@@ -1102,12 +1256,15 @@
             bigBangChargeStartTime = 0;
             bigBangWave = null;
 
+            lastSleptFallTime = now - sleptFallCooldownTime;
+            sleptFallWave = null;
+
             enemies = [];
             pendingSpawns = [];
-            spawnWaveCount = 1; // 初期スポーンを1回目としてカウント（次の4回目＝12秒後の予兆で4隅から出現）
+            spawnWaveCount = 1;
 
             const firstPos = getRandomSpawnPos();
-            enemies.push({ x: firstPos.x, y: firstPos.y, knockback: null });
+            enemies.push({ x: firstPos.x, y: firstPos.y, knockback: null, slowUntil: 0 });
 
             nextWarningTime = now + (spawnInterval - spawnWarningDuration);
 
