@@ -421,14 +421,15 @@
         let lastDashTime = 0;
 
         // ビッグバン設定
-        const bigBangCooldownTime = 6000; // 6秒に1回使用可能
+        const bigBangCooldownTime = 6000;   // 6秒に1回使用可能
         const bigBangChargeDuration = 1000; // 押してから1秒後に発動
-        const bigBangSlowMultiplier = 0.5; // 溜め中は移動速度50%減少（0.5倍）
-        const bigBangWaveDuration = 450; // ギザギザ衝撃波エフェクトの表示時間(ms)
+        const bigBangSlowMultiplier = 0.5;  // 溜め中は移動速度50%減少（0.5倍）
+        const bigBangKnockbackFrames = 10;  // ★ 何フレームかけて端へ吹き飛ぶか
+        const bigBangWaveDuration = 450;    // ギザギザ衝撃波エフェクトの表示時間(ms)
         let lastBigBangStartTime = 0;
         let isChargingBigBang = false;
         let bigBangChargeStartTime = 0;
-        let bigBangWave = null; // { x, y, startTime }
+        let bigBangWave = null;
 
         // 敵の設定
         let enemies = [];
@@ -458,7 +459,6 @@
         document.addEventListener("keydown", function(event) {
             const keyLower = event.key.toLowerCase();
 
-            // Qキーでポーズ開閉
             if (keyLower === "q") {
                 event.preventDefault();
                 if (isGameOver || isCountingDown) return;
@@ -480,7 +480,6 @@
                 event.preventDefault();
                 tryDash();
             }
-            // Aキーでビッグバン発動予約
             if (keyLower === "a") {
                 event.preventDefault();
                 tryBigBang();
@@ -529,7 +528,6 @@
                     countdownOverlay.style.display = "none";
                     isCountingDown = false;
 
-                    // 停止していた時間分だけ全タイマーを補正
                     const totalStoppedDuration = Date.now() - pausedAt;
                     startTime += totalStoppedDuration;
                     lastDashTime += totalStoppedDuration;
@@ -775,7 +773,7 @@
             lastBigBangStartTime = now;
         }
 
-        // ビッグバン発動（全敵をプレイヤーから見て反対側の画面端へ吹き飛ばす）
+        // ★ ビッグバン発動（全敵に画面端までの吹き飛び目標地点とフレーム数をセット）
         function executeBigBang(now) {
             isChargingBigBang = false;
 
@@ -813,8 +811,20 @@
                 }
 
                 const t = Math.max(0, Math.min(tX, tY));
-                enemy.x = Math.max(0, Math.min(maxEnemyX, enemy.x + dx * t));
-                enemy.y = Math.max(0, Math.min(maxEnemyY, enemy.y + dy * t));
+                const targetX = Math.max(0, Math.min(maxEnemyX, enemy.x + dx * t));
+                const targetY = Math.max(0, Math.min(maxEnemyY, enemy.y + dy * t));
+
+                // 瞬間移動せず、数フレームかけて滑らかに端へ飛んでいくデータを設定
+                enemy.knockback = {
+                    startX: enemy.x,
+                    startY: enemy.y,
+                    prevX: enemy.x,
+                    prevY: enemy.y,
+                    targetX: targetX,
+                    targetY: targetY,
+                    elapsedFrames: 0,
+                    totalFrames: bigBangKnockbackFrames
+                };
             }
 
             bigBangWave = {
@@ -828,7 +838,6 @@
             elapsedSeconds = (now - startTime) / 1000;
             timeStatusEl.textContent = `生存: ${elapsedSeconds.toFixed(1)} 秒`;
 
-            // ダッシュ表示更新
             const dashElapsed = now - lastDashTime;
             if (dashElapsed >= dashCooldownTime) {
                 dashStatusEl.textContent = "ダッシュ: OK!";
@@ -841,7 +850,6 @@
                 btnDash.classList.add("cooldown");
             }
 
-            // ビッグバン表示更新
             if (isChargingBigBang) {
                 const chargeLeft = Math.max(0, (bigBangChargeDuration - (now - bigBangChargeStartTime)) / 1000).toFixed(1);
                 bigBangStatusEl.textContent = `溜め中: ${chargeLeft}s`;
@@ -867,12 +875,10 @@
         function update() {
             const now = Date.now();
 
-            // ビッグバンの溜め完了チェック
             if (isChargingBigBang && now - bigBangChargeStartTime >= bigBangChargeDuration) {
                 executeBigBang(now);
             }
 
-            // 溜め中は移動速度が50%減少（0.5倍）
             const speedMultiplier = isChargingBigBang ? bigBangSlowMultiplier : 1.0;
 
             if (dashFramesLeft > 0) {
@@ -907,13 +913,38 @@
             for (let i = pendingSpawns.length - 1; i >= 0; i--) {
                 const pending = pendingSpawns[i];
                 if (now - pending.scheduledAt >= spawnWarningDuration) {
-                    enemies.push({ x: pending.x, y: pending.y });
+                    enemies.push({ x: pending.x, y: pending.y, knockback: null });
                     pendingSpawns.splice(i, 1);
                 }
             }
 
             for (let i = 0; i < enemies.length; i++) {
                 const enemy = enemies[i];
+
+                // ★ 吹き飛び中の敵は数フレームかけて画面端までシュッと移動させる
+                if (enemy.knockback) {
+                    const kb = enemy.knockback;
+                    kb.prevX = enemy.x;
+                    kb.prevY = enemy.y;
+                    kb.elapsedFrames++;
+
+                    const progress = Math.min(1, kb.elapsedFrames / kb.totalFrames);
+                    // イーズアウト（初速が速く、端に着く直前にスッと減速する計算）
+                    const easeOut = 1 - Math.pow(1 - progress, 3);
+
+                    enemy.x = kb.startX + (kb.targetX - kb.startX) * easeOut;
+                    enemy.y = kb.startY + (kb.targetY - kb.startY) * easeOut;
+
+                    if (kb.elapsedFrames >= kb.totalFrames) {
+                        enemy.x = kb.targetX;
+                        enemy.y = kb.targetY;
+                        enemy.knockback = null;
+                    }
+                    // 吹き飛び中は追尾や当たり判定をスキップ
+                    continue;
+                }
+
+                // 通常のプレイヤー追尾移動
                 const dx = x - enemy.x;
                 const dy = y - enemy.y;
                 const distance = Math.hypot(dx, dy);
@@ -933,7 +964,6 @@
             updateUI(now);
         }
 
-        // 円形にギザギザした衝撃波を描画する関数
         function drawJaggedWave(cx, cy, baseRadius, spikes, jaggedness, alpha) {
             ctx.save();
             ctx.beginPath();
@@ -1000,10 +1030,16 @@
                 }
             }
 
-            // 本物の敵
-            ctx.fillStyle = "red";
+            // 本物の敵（吹き飛び中は残像つきで描画）
             for (let i = 0; i < enemies.length; i++) {
-                ctx.fillRect(enemies[i].x, enemies[i].y, enemySize, enemySize);
+                const enemy = enemies[i];
+                if (enemy.knockback) {
+                    // 1フレーム前の位置に残像を描画
+                    ctx.fillStyle = "rgba(255, 100, 100, 0.35)";
+                    ctx.fillRect(enemy.knockback.prevX, enemy.knockback.prevY, enemySize, enemySize);
+                }
+                ctx.fillStyle = "red";
+                ctx.fillRect(enemy.x, enemy.y, enemySize, enemySize);
             }
 
             // ビッグバン発動時の円形ギザギザ衝撃波エフェクト
@@ -1060,7 +1096,7 @@
             pendingSpawns = [];
 
             const firstPos = getRandomSpawnPos();
-            enemies.push({ x: firstPos.x, y: firstPos.y });
+            enemies.push({ x: firstPos.x, y: firstPos.y, knockback: null });
 
             nextWarningTime = now + (spawnInterval - spawnWarningDuration);
 
