@@ -27,18 +27,33 @@
         }
         #statusBar {
             display: flex;
-            gap: 10px;
+            align-items: center;
+            gap: 8px;
             margin-bottom: 8px;
         }
         .status-box {
             font-size: 14px;
             font-weight: bold;
-            padding: 5px 12px;
+            padding: 5px 10px;
             border-radius: 6px;
             background-color: white;
             border: 1px solid #ccc;
-            min-width: 130px;
+            min-width: 118px;
             text-align: center;
+        }
+        #pauseBtn {
+            font-size: 13px;
+            font-weight: bold;
+            padding: 5px 12px;
+            border-radius: 6px;
+            background-color: #6c757d;
+            color: white;
+            border: 1px solid #545b62;
+            cursor: pointer;
+            touch-action: manipulation;
+        }
+        #pauseBtn:active {
+            background-color: #545b62;
         }
 
         /* 縦持ち時の基本レイアウト */
@@ -70,19 +85,22 @@
             display: block;
             box-sizing: border-box;
         }
-        #gameOverOverlay {
+
+        /* 共通オーバーレイ（ゲームオーバー / ポーズ / カウントダウン） */
+        .overlay {
             position: absolute;
             top: 0;
             left: 0;
             width: 100%;
             height: 100%;
-            background-color: rgba(0, 0, 0, 0.7);
+            background-color: rgba(0, 0, 0, 0.72);
             color: white;
             display: none;
             flex-direction: column;
             justify-content: center;
             align-items: center;
             text-align: center;
+            z-index: 20;
         }
         #gameOverOverlay h2 {
             font-size: 30px;
@@ -93,8 +111,29 @@
             font-size: 16px;
             margin: 0 0 18px 0;
         }
-        #continueBtn {
-            padding: 10px 24px;
+        #pauseOverlay h2 {
+            font-size: 32px;
+            margin: 0 0 10px 0;
+            color: #ffd43b;
+            letter-spacing: 2px;
+        }
+        #pauseOverlay p {
+            font-size: 14px;
+            margin: 0 0 20px 0;
+            color: #e9ecef;
+        }
+        #countdownOverlay {
+            background-color: rgba(0, 0, 0, 0.55);
+        }
+        #countdownNumber {
+            font-size: 76px;
+            font-weight: bold;
+            color: #ffffff;
+            text-shadow: 0 4px 12px rgba(0, 0, 0, 0.6);
+            margin: 0;
+        }
+        .overlay-btn {
+            padding: 10px 26px;
             font-size: 16px;
             font-weight: bold;
             color: white;
@@ -103,11 +142,11 @@
             border-radius: 6px;
             cursor: pointer;
         }
-        #continueBtn:hover {
+        .overlay-btn:hover {
             background-color: #0056b3;
         }
 
-        /* ★ 左側エリア（8方向ガイド ＋ 中央スティック） */
+        /* 左側エリア（8方向ガイド ＋ 中央スティック） */
         #stickBase {
             grid-area: left;
             position: relative;
@@ -123,7 +162,6 @@
             align-items: center;
         }
 
-        /* 周囲の8方向キー（スティックが重なると光る） */
         .dir-zone {
             position: absolute;
             width: 34px;
@@ -137,7 +175,7 @@
             display: flex;
             justify-content: center;
             align-items: center;
-            pointer-events: none; /* スティック操作を邪魔しない */
+            pointer-events: none;
             transition: background-color 0.08s, transform 0.08s;
         }
         .dir-zone.active {
@@ -147,7 +185,6 @@
             transform: scale(1.15);
         }
 
-        /* 8方向キーの円周配置（中心からのオフセット） */
         #zone-U  { top: 8px;    left: 63px; }
         #zone-UR { top: 24px;   right: 24px; }
         #zone-R  { top: 63px;   right: 8px; }
@@ -157,7 +194,6 @@
         #zone-L  { top: 63px;   left: 8px; }
         #zone-UL { top: 24px;   left: 24px; }
 
-        /* 中央に置くドラッグ可能な円形スティック */
         #stickKnob {
             position: absolute;
             width: 62px;
@@ -215,6 +251,10 @@
                 font-size: 12px;
                 padding: 3px 10px;
             }
+            #pauseBtn {
+                font-size: 12px;
+                padding: 3px 10px;
+            }
             #playArea {
                 grid-template-areas: "left board right";
                 grid-template-columns: 1fr auto 1fr;
@@ -248,15 +288,15 @@
 </head>
 <body>
 
-    <p class="guide">矢印キー / 中央の円形スティックをドラッグで移動 ／ <strong>Space / DASH</strong>でダッシュ</p>
+    <p class="guide">矢印 / スティックで移動 ／ <strong>Space / DASH</strong>でダッシュ ／ <strong>Q</strong>でポーズ</p>
 
     <div id="statusBar">
         <div id="timeStatus" class="status-box">生存時間: 0.0 秒</div>
         <div id="dashStatus" class="status-box">ダッシュ: OK!</div>
+        <button id="pauseBtn">ポーズ (Q)</button>
     </div>
 
     <div id="playArea">
-        <!-- ★ 8方向キー ＋ 中央円形スティック -->
         <div id="stickBase">
             <div id="zone-U"  class="dir-zone">▲</div>
             <div id="zone-UR" class="dir-zone">↗</div>
@@ -272,10 +312,24 @@
 
         <div id="gameContainer">
             <canvas id="gameCanvas" width="400" height="400"></canvas>
-            <div id="gameOverOverlay">
+
+            <!-- ゲームオーバー画面 -->
+            <div id="gameOverOverlay" class="overlay">
                 <h2>GAME OVER</h2>
                 <p id="finalTimeText">生き延びた時間: 0.0 秒</p>
-                <button id="continueBtn">コンティニュー</button>
+                <button id="continueBtn" class="overlay-btn">コンティニュー</button>
+            </div>
+
+            <!-- ★ ポーズ画面 -->
+            <div id="pauseOverlay" class="overlay">
+                <h2>PAUSE</h2>
+                <p>Qキー または 再開ボタンで戻ります</p>
+                <button id="resumeBtn" class="overlay-btn">再開する</button>
+            </div>
+
+            <!-- ★ 3秒カウントダウン画面 -->
+            <div id="countdownOverlay" class="overlay">
+                <p id="countdownNumber">3</p>
             </div>
         </div>
 
@@ -290,11 +344,18 @@
 
         const timeStatusEl = document.getElementById("timeStatus");
         const dashStatusEl = document.getElementById("dashStatus");
+        const pauseBtn = document.getElementById("pauseBtn");
+
         const gameOverOverlay = document.getElementById("gameOverOverlay");
         const finalTimeText = document.getElementById("finalTimeText");
         const continueBtn = document.getElementById("continueBtn");
-        const btnDash = document.getElementById("btnDash");
 
+        const pauseOverlay = document.getElementById("pauseOverlay");
+        const resumeBtn = document.getElementById("resumeBtn");
+        const countdownOverlay = document.getElementById("countdownOverlay");
+        const countdownNumber = document.getElementById("countdownNumber");
+
+        const btnDash = document.getElementById("btnDash");
         const stickBase = document.getElementById("stickBase");
         const stickKnob = document.getElementById("stickKnob");
         const dirZones = document.querySelectorAll(".dir-zone");
@@ -326,6 +387,10 @@
         let startTime = 0;
         let elapsedSeconds = 0;
         let isGameOver = false;
+        let isPaused = false;
+        let isCountingDown = false;
+        let pausedAt = 0;
+        let countdownTimerId = null;
         let animationFrameId = null;
 
         const keys = {
@@ -335,6 +400,20 @@
 
         // PCキーボード操作
         document.addEventListener("keydown", function(event) {
+            // Qキー（大文字・小文字どちらも対応）でポーズ開閉
+            if (event.key.toLowerCase() === "q") {
+                event.preventDefault();
+                if (isGameOver || isCountingDown) return;
+                if (!isPaused) {
+                    pauseGame();
+                } else {
+                    startResumeCountdown();
+                }
+                return;
+            }
+
+            if (isPaused || isCountingDown || isGameOver) return;
+
             if (event.key in keys) {
                 event.preventDefault();
                 keys[event.key] = true;
@@ -351,7 +430,72 @@
             }
         });
 
-        // ★ 円形スティックのドラッグ制御＆8方向判定
+        // ★ ポーズ処理
+        function pauseGame() {
+            if (isGameOver || isPaused || isCountingDown) return;
+            isPaused = true;
+            pausedAt = Date.now();
+
+            // ポーズに入った瞬間にスティックやキー入力をリセット
+            activeStickTouchId = null;
+            isMouseDraggingStick = false;
+            resetStick();
+
+            pauseOverlay.style.display = "flex";
+        }
+
+        // ★ 再開前の3秒カウントダウン処理
+        function startResumeCountdown() {
+            if (!isPaused || isCountingDown) return;
+            isPaused = false;
+            isCountingDown = true;
+
+            pauseOverlay.style.display = "none";
+            countdownOverlay.style.display = "flex";
+
+            let count = 3;
+            countdownNumber.textContent = count;
+
+            if (countdownTimerId) clearInterval(countdownTimerId);
+            countdownTimerId = setInterval(() => {
+                count--;
+                if (count > 0) {
+                    countdownNumber.textContent = count;
+                } else {
+                    clearInterval(countdownTimerId);
+                    countdownTimerId = null;
+                    countdownOverlay.style.display = "none";
+                    isCountingDown = false;
+
+                    // ポーズ＋カウントダウンで止まっていた合計時間分、各タイマーを後ろへずらす
+                    const totalStoppedDuration = Date.now() - pausedAt;
+                    startTime += totalStoppedDuration;
+                    lastDashTime += totalStoppedDuration;
+                    nextWarningTime += totalStoppedDuration;
+                    for (let i = 0; i < pendingSpawns.length; i++) {
+                        pendingSpawns[i].scheduledAt += totalStoppedDuration;
+                    }
+
+                    // ゲームループ再開
+                    gameLoop();
+                }
+            }, 1000);
+        }
+
+        pauseBtn.addEventListener("click", function() {
+            if (isGameOver || isCountingDown) return;
+            if (!isPaused) {
+                pauseGame();
+            } else {
+                startResumeCountdown();
+            }
+        });
+
+        resumeBtn.addEventListener("click", function() {
+            startResumeCountdown();
+        });
+
+        // 円形スティックのドラッグ制御＆8方向判定
         let activeStickTouchId = null;
         let isMouseDraggingStick = false;
 
@@ -366,6 +510,8 @@
         }
 
         function updateStickPosition(clientX, clientY) {
+            if (isPaused || isCountingDown || isGameOver) return;
+
             const rect = stickBase.getBoundingClientRect();
             const centerX = rect.left + rect.width / 2;
             const centerY = rect.top + rect.height / 2;
@@ -374,28 +520,23 @@
             let dy = clientY - centerY;
             const distance = Math.hypot(dx, dy);
 
-            // スティックが外周の方向キーに重なる最大移動半径
             const maxRadius = (rect.width / 2) - 24;
             if (distance > maxRadius) {
                 dx = (dx / distance) * maxRadius;
                 dy = (dy / distance) * maxRadius;
             }
 
-            // スティックの見た目を指の位置へ移動
             stickKnob.style.transform = `translate(${dx}px, ${dy}px)`;
 
-            // 一旦全方向をリセット
             keys.ArrowUp = false;
             keys.ArrowDown = false;
             keys.ArrowLeft = false;
             keys.ArrowRight = false;
             dirZones.forEach(z => z.classList.remove("active"));
 
-            // デッドゾーン（中心から14px以上倒したら重なった方向のキーを有効化）
             const deadZone = 14;
             if (distance < deadZone) return;
 
-            // 角度（-180度〜180度、右が0度、下が90度、上が-90度）から8方向を判定
             const deg = Math.atan2(dy, dx) * (180 / Math.PI);
 
             if (deg >= -22.5 && deg < 22.5) {
@@ -429,9 +570,9 @@
             }
         }
 
-        // スマホタッチ操作（ベース内どこを触ってもスティックが吸い付いて動く）
         stickBase.addEventListener("touchstart", function(e) {
             e.preventDefault();
+            if (isPaused || isCountingDown || isGameOver) return;
             if (activeStickTouchId === null && e.changedTouches.length > 0) {
                 const touch = e.changedTouches[0];
                 activeStickTouchId = touch.identifier;
@@ -442,6 +583,7 @@
 
         stickBase.addEventListener("touchmove", function(e) {
             e.preventDefault();
+            if (isPaused || isCountingDown || isGameOver) return;
             for (let i = 0; i < e.changedTouches.length; i++) {
                 const touch = e.changedTouches[i];
                 if (touch.identifier === activeStickTouchId) {
@@ -464,9 +606,9 @@
         stickBase.addEventListener("touchend", handleStickTouchEnd, { passive: false });
         stickBase.addEventListener("touchcancel", handleStickTouchEnd, { passive: false });
 
-        // PCマウスドラッグ操作にも対応
         stickBase.addEventListener("mousedown", function(e) {
             e.preventDefault();
+            if (isPaused || isCountingDown || isGameOver) return;
             isMouseDraggingStick = true;
             stickKnob.classList.add("grabbing");
             updateStickPosition(e.clientX, e.clientY);
@@ -482,15 +624,14 @@
             }
         });
 
-        // ダッシュボタンのイベント
         btnDash.addEventListener("touchstart", function(e) {
             e.preventDefault();
-            tryDash();
+            if (!isPaused && !isCountingDown && !isGameOver) tryDash();
         }, { passive: false });
 
         btnDash.addEventListener("mousedown", function(e) {
             e.preventDefault();
-            tryDash();
+            if (!isPaused && !isCountingDown && !isGameOver) tryDash();
         });
 
         continueBtn.addEventListener("click", function() {
@@ -524,7 +665,7 @@
         }
 
         function tryDash() {
-            if (isGameOver) return;
+            if (isGameOver || isPaused || isCountingDown) return;
             const now = Date.now();
             if (now - lastDashTime < dashCooldownTime) return;
 
@@ -621,8 +762,7 @@
             updateUI(now);
         }
 
-        function draw() {
-            const now = Date.now();
+        function draw(renderTime = Date.now()) {
             ctx.clearRect(0, 0, canvas.width, canvas.height);
 
             // プレイヤー
@@ -632,7 +772,7 @@
             // 点滅処理
             for (let i = 0; i < pendingSpawns.length; i++) {
                 const pending = pendingSpawns[i];
-                const elapsed = now - pending.scheduledAt;
+                const elapsed = renderTime - pending.scheduledAt;
 
                 if ((elapsed >= 0 && elapsed < 250) || (elapsed >= 500 && elapsed < 750)) {
                     ctx.fillStyle = "rgba(255, 0, 0, 0.35)";
@@ -661,7 +801,7 @@
         }
 
         function gameLoop() {
-            if (!isGameOver) {
+            if (!isGameOver && !isPaused && !isCountingDown) {
                 update();
                 draw();
                 animationFrameId = requestAnimationFrame(gameLoop);
@@ -670,6 +810,7 @@
 
         function initGame() {
             if (animationFrameId) cancelAnimationFrame(animationFrameId);
+            if (countdownTimerId) clearInterval(countdownTimerId);
 
             const now = Date.now();
             x = 185; y = 185;
@@ -687,12 +828,16 @@
             startTime = now;
             elapsedSeconds = 0;
             isGameOver = false;
+            isPaused = false;
+            isCountingDown = false;
 
             activeStickTouchId = null;
             isMouseDraggingStick = false;
             resetStick();
 
             gameOverOverlay.style.display = "none";
+            pauseOverlay.style.display = "none";
+            countdownOverlay.style.display = "none";
             gameLoop();
         }
 
