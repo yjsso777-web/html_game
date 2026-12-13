@@ -19,6 +19,7 @@
             user-select: none;
             -webkit-user-select: none;
             touch-action: manipulation;
+            overflow: hidden;
         }
         p.guide {
             font-size: 13px;
@@ -32,6 +33,7 @@
             justify-content: center;
             gap: 6px;
             margin-bottom: 8px;
+            z-index: 5;
         }
         .status-box {
             font-size: 13px;
@@ -107,26 +109,27 @@
             z-index: 20;
         }
 
-        /* ★ キャラクター選択画面 */
+        /* キャラクター選択画面 */
         #charSelectOverlay {
             display: flex;
             background-color: rgba(20, 24, 32, 0.94);
         }
         #charSelectOverlay h2 {
-            font-size: 22px;
-            margin: 0 0 4px 0;
+            font-size: 20px;
+            margin: 0 0 2px 0;
             color: #ffffff;
         }
         #charSelectOverlay p.sub {
-            font-size: 12px;
+            font-size: 11px;
             color: #ced4da;
-            margin: 0 0 14px 0;
+            margin: 0 0 10px 0;
         }
         .char-cards {
             display: flex;
-            gap: 12px;
+            gap: 10px;
             width: 100%;
             justify-content: center;
+            margin-bottom: 10px;
         }
         .char-card {
             flex: 1;
@@ -134,7 +137,7 @@
             background-color: #2b303a;
             border: 2px solid #495057;
             border-radius: 12px;
-            padding: 12px 8px;
+            padding: 10px 8px;
             cursor: pointer;
             display: flex;
             flex-direction: column;
@@ -153,10 +156,10 @@
             border-color: #9d4edd;
         }
         .char-preview {
-            width: 38px;
-            height: 38px;
+            width: 34px;
+            height: 34px;
             border-radius: 4px;
-            margin-bottom: 8px;
+            margin-bottom: 6px;
             border: 2px solid rgba(255,255,255,0.6);
         }
         .char-preview.orange {
@@ -168,16 +171,16 @@
             box-shadow: 0 0 12px rgba(157, 78, 221, 0.6);
         }
         .char-name {
-            font-size: 15px;
+            font-size: 14px;
             font-weight: bold;
-            margin-bottom: 4px;
+            margin-bottom: 3px;
         }
         .char-skill-tag {
             font-size: 11px;
             font-weight: bold;
             padding: 2px 8px;
             border-radius: 999px;
-            margin-bottom: 6px;
+            margin-bottom: 5px;
         }
         .char-skill-tag.orange {
             background-color: #ff6b00;
@@ -188,9 +191,23 @@
             color: white;
         }
         .char-desc {
-            font-size: 11px;
+            font-size: 10.5px;
             color: #dee2e6;
-            line-height: 1.35;
+            line-height: 1.3;
+        }
+        #openLayoutBtnFromTitle {
+            padding: 7px 14px;
+            font-size: 12px;
+            font-weight: bold;
+            color: #f8f9fa;
+            background-color: #495057;
+            border: 1px solid #6c757d;
+            border-radius: 6px;
+            cursor: pointer;
+            touch-action: manipulation;
+        }
+        #openLayoutBtnFromTitle:active {
+            background-color: #343a40;
         }
 
         #gameOverOverlay h2 {
@@ -203,14 +220,14 @@
             margin: 0 0 16px 0;
         }
         #pauseOverlay h2 {
-            font-size: 32px;
-            margin: 0 0 10px 0;
+            font-size: 30px;
+            margin: 0 0 8px 0;
             color: #ffd43b;
             letter-spacing: 2px;
         }
         #pauseOverlay p {
-            font-size: 14px;
-            margin: 0 0 16px 0;
+            font-size: 13px;
+            margin: 0 0 14px 0;
             color: #e9ecef;
         }
         #countdownOverlay {
@@ -227,12 +244,12 @@
             display: flex;
             flex-direction: column;
             gap: 8px;
-            width: 72%;
-            max-width: 210px;
+            width: 76%;
+            max-width: 220px;
         }
         .overlay-btn {
-            padding: 10px 18px;
-            font-size: 15px;
+            padding: 9px 16px;
+            font-size: 14px;
             font-weight: bold;
             color: white;
             background-color: #007bff;
@@ -254,8 +271,13 @@
         }
 
         /* 左側エリア（8方向ガイド ＋ 中央スティック） */
-        #stickBase {
+        #stickSlot {
             grid-area: left;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+        #stickBase {
             position: relative;
             width: 160px;
             height: 160px;
@@ -267,6 +289,7 @@
             display: flex;
             justify-content: center;
             align-items: center;
+            z-index: 10;
         }
 
         .dir-zone {
@@ -338,6 +361,7 @@
             font-weight: bold;
             box-shadow: 0 4px 6px rgba(0,0,0,0.2);
             touch-action: none;
+            z-index: 10;
         }
         #btnDash:active {
             background-color: #0056b3;
@@ -360,6 +384,7 @@
             line-height: 1.15;
             box-shadow: 0 4px 6px rgba(0,0,0,0.2);
             touch-action: none;
+            z-index: 10;
         }
         #btnSkill.purple {
             background-color: #7b2cbf;
@@ -376,6 +401,59 @@
         #btnSkill.cooldown {
             background-color: #999;
             border-color: #777;
+            color: white;
+        }
+
+        /* ★ カスタマイズ編集モード中のコントロール強調表示 */
+        .customizable-control.editing-mode {
+            outline: 3px dashed #00e5ff;
+            outline-offset: 3px;
+            box-shadow: 0 0 18px rgba(0, 229, 255, 0.75) !important;
+            cursor: move !important;
+            z-index: 120 !important;
+        }
+
+        /* ★ 操作レイアウト設定オーバーレイ（画面上部の操作バー＋薄いガイド） */
+        #layoutEditorBanner {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            background-color: rgba(18, 22, 30, 0.92);
+            color: white;
+            padding: 10px 12px;
+            box-sizing: border-box;
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            gap: 8px;
+            z-index: 110;
+            border-bottom: 2px solid #00e5ff;
+        }
+        #layoutEditorBanner .editor-title {
+            font-size: 13px;
+            font-weight: bold;
+            color: #00e5ff;
+        }
+        #layoutEditorBanner .editor-actions {
+            display: flex;
+            gap: 10px;
+        }
+        .editor-btn {
+            padding: 7px 16px;
+            font-size: 13px;
+            font-weight: bold;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            touch-action: manipulation;
+        }
+        .editor-btn.reset {
+            background-color: #6c757d;
+            color: white;
+        }
+        .editor-btn.save {
+            background-color: #28a745;
             color: white;
         }
 
@@ -438,6 +516,15 @@
 </head>
 <body>
 
+    <!-- ★ 操作レイアウト設定モード用トップバー -->
+    <div id="layoutEditorBanner">
+        <div class="editor-title">スティック・DASH・スキルボタンをドラッグして好きな位置へ移動</div>
+        <div class="editor-actions">
+            <button id="resetLayoutBtn" class="editor-btn reset">初期位置に戻す</button>
+            <button id="saveLayoutBtn" class="editor-btn save">決定して保存</button>
+        </div>
+    </div>
+
     <p class="guide">矢印 / スティック移動 ／ <strong>Space</strong>:ダッシュ ／ <strong>A / S</strong>:固有スキル ／ <strong>Q</strong>:ポーズ</p>
 
     <div id="statusBar">
@@ -448,23 +535,25 @@
     </div>
 
     <div id="playArea">
-        <div id="stickBase">
-            <div id="zone-U"  class="dir-zone">▲</div>
-            <div id="zone-UR" class="dir-zone">↗</div>
-            <div id="zone-R"  class="dir-zone">▶</div>
-            <div id="zone-DR" class="dir-zone">↘</div>
-            <div id="zone-D"  class="dir-zone">▼</div>
-            <div id="zone-DL" class="dir-zone">↙</div>
-            <div id="zone-L"  class="dir-zone">◀</div>
-            <div id="zone-UL" class="dir-zone">↖</div>
+        <div id="stickSlot">
+            <div id="stickBase" class="customizable-control" data-control-id="stick">
+                <div id="zone-U"  class="dir-zone">▲</div>
+                <div id="zone-UR" class="dir-zone">↗</div>
+                <div id="zone-R"  class="dir-zone">▶</div>
+                <div id="zone-DR" class="dir-zone">↘</div>
+                <div id="zone-D"  class="dir-zone">▼</div>
+                <div id="zone-DL" class="dir-zone">↙</div>
+                <div id="zone-L"  class="dir-zone">◀</div>
+                <div id="zone-UL" class="dir-zone">↖</div>
 
-            <div id="stickKnob"></div>
+                <div id="stickKnob"></div>
+            </div>
         </div>
 
         <div id="gameContainer">
             <canvas id="gameCanvas" width="400" height="400"></canvas>
 
-            <!-- ★ キャラクター選択画面 -->
+            <!-- キャラクター選択画面 -->
             <div id="charSelectOverlay" class="overlay">
                 <h2>キャラクター選択</h2>
                 <p class="sub">選ぶとすぐにゲームが始まります（全キャラ共通：ダッシュ）</p>
@@ -482,6 +571,7 @@
                         <div class="char-desc">周囲の敵を3秒間80%減速させる円形フィールド展開（8秒周期）</div>
                     </div>
                 </div>
+                <button id="openLayoutBtnFromTitle">⚙ 操作ボタン配置のカスタマイズ</button>
             </div>
 
             <!-- ゲームオーバー画面 -->
@@ -500,6 +590,7 @@
                 <p>Qキー または 再開ボタンで戻ります</p>
                 <div class="btn-group">
                     <button id="resumeBtn" class="overlay-btn">再開する</button>
+                    <button id="openLayoutBtnFromPause" class="overlay-btn secondary">⚙ 操作ボタン配置設定</button>
                     <button id="pauseCharBtn" class="overlay-btn secondary">キャラクター選択へ</button>
                 </div>
             </div>
@@ -511,8 +602,8 @@
         </div>
 
         <div id="actionArea">
-            <button id="btnDash">DASH</button>
-            <button id="btnSkill">BIG<br>BANG</button>
+            <button id="btnDash" class="customizable-control" data-control-id="dash">DASH</button>
+            <button id="btnSkill" class="customizable-control" data-control-id="skill">BIG<br>BANG</button>
         </div>
     </div>
 
@@ -528,6 +619,7 @@
         const charSelectOverlay = document.getElementById("charSelectOverlay");
         const selectOrangeBtn = document.getElementById("selectOrangeBtn");
         const selectPurpleBtn = document.getElementById("selectPurpleBtn");
+        const openLayoutBtnFromTitle = document.getElementById("openLayoutBtnFromTitle");
 
         const gameOverOverlay = document.getElementById("gameOverOverlay");
         const finalTimeText = document.getElementById("finalTimeText");
@@ -536,17 +628,23 @@
 
         const pauseOverlay = document.getElementById("pauseOverlay");
         const resumeBtn = document.getElementById("resumeBtn");
+        const openLayoutBtnFromPause = document.getElementById("openLayoutBtnFromPause");
         const pauseCharBtn = document.getElementById("pauseCharBtn");
         const countdownOverlay = document.getElementById("countdownOverlay");
         const countdownNumber = document.getElementById("countdownNumber");
+
+        const layoutEditorBanner = document.getElementById("layoutEditorBanner");
+        const resetLayoutBtn = document.getElementById("resetLayoutBtn");
+        const saveLayoutBtn = document.getElementById("saveLayoutBtn");
 
         const btnDash = document.getElementById("btnDash");
         const btnSkill = document.getElementById("btnSkill");
         const stickBase = document.getElementById("stickBase");
         const stickKnob = document.getElementById("stickKnob");
         const dirZones = document.querySelectorAll(".dir-zone");
+        const customizableControls = document.querySelectorAll(".customizable-control");
 
-        // ★ 選択中のキャラクター ("orange" = ビッグバン / "purple" = Slept Fall)
+        // 選択中のキャラクター
         let selectedCharacter = "orange";
 
         // プレイヤー設定
@@ -597,6 +695,8 @@
         let startTime = 0;
         let elapsedSeconds = 0;
         let isSelectingChar = true;
+        let isEditingLayout = false;
+        let layoutReturnScreen = "title"; // "title" or "pause"
         let isGameOver = false;
         let isPaused = false;
         let isCountingDown = false;
@@ -609,12 +709,213 @@
             ArrowLeft: false, ArrowRight: false
         };
 
-        // ★ キャラクター選択画面を開く関数
+        // ==========================================
+        // ★ 操作ボタン配置カスタマイズ＆自動保存機能
+        // ==========================================
+        function getOrientationKey() {
+            return window.innerWidth > window.innerHeight ? "landscape" : "portrait";
+        }
+
+        function getStorageKey() {
+            return `escapeGame_controlLayout_${getOrientationKey()}`;
+        }
+
+        // 保存された位置（基準位置からのオフセット dx, dy）を読み込んで適用
+        function loadSavedControlLayout() {
+            let saved = null;
+            try {
+                const raw = localStorage.getItem(getStorageKey());
+                if (raw) saved = JSON.parse(raw);
+            } catch (e) {
+                saved = null;
+            }
+
+            customizableControls.forEach(el => {
+                const id = el.dataset.controlId;
+                const pos = (saved && saved[id]) ? saved[id] : { dx: 0, dy: 0 };
+                el.dataset.offsetX = pos.dx;
+                el.dataset.offsetY = pos.dy;
+                el.style.transform = `translate(${pos.dx}px, ${pos.dy}px)`;
+            });
+        }
+
+        // 現在の配置を localStorage に保存
+        function saveCurrentControlLayout() {
+            const data = {};
+            customizableControls.forEach(el => {
+                const id = el.dataset.controlId;
+                data[id] = {
+                    dx: parseFloat(el.dataset.offsetX || "0"),
+                    dy: parseFloat(el.dataset.offsetY || "0")
+                };
+            });
+            try {
+                localStorage.setItem(getStorageKey(), JSON.stringify(data));
+            } catch (e) {
+                // 保存領域が使えない環境でもエラーにしない
+            }
+        }
+
+        // 設定画面（カスタマイズモード）を開く
+        function openLayoutEditor(returnTo) {
+            layoutReturnScreen = returnTo;
+            isEditingLayout = true;
+
+            activeStickTouchId = null;
+            isMouseDraggingStick = false;
+            resetStick();
+
+            charSelectOverlay.style.display = "none";
+            pauseOverlay.style.display = "none";
+            layoutEditorBanner.style.display = "flex";
+
+            customizableControls.forEach(el => {
+                el.classList.add("editing-mode");
+            });
+        }
+
+        // 設定画面を閉じる
+        function closeLayoutEditor() {
+            isEditingLayout = false;
+            draggingControl = null;
+            draggingTouchId = null;
+
+            layoutEditorBanner.style.display = "none";
+            customizableControls.forEach(el => {
+                el.classList.remove("editing-mode");
+            });
+
+            if (layoutReturnScreen === "title") {
+                charSelectOverlay.style.display = "flex";
+            } else {
+                pauseOverlay.style.display = "flex";
+            }
+        }
+
+        openLayoutBtnFromTitle.addEventListener("click", () => openLayoutEditor("title"));
+        openLayoutBtnFromPause.addEventListener("click", () => openLayoutEditor("pause"));
+
+        resetLayoutBtn.addEventListener("click", () => {
+            customizableControls.forEach(el => {
+                el.dataset.offsetX = "0";
+                el.dataset.offsetY = "0";
+                el.style.transform = "translate(0px, 0px)";
+            });
+        });
+
+        saveLayoutBtn.addEventListener("click", () => {
+            saveCurrentControlLayout();
+            closeLayoutEditor();
+        });
+
+        // 画面の回転・リサイズ時にその向き用の配置を再読み込み
+        window.addEventListener("resize", () => {
+            if (!isEditingLayout) {
+                loadSavedControlLayout();
+            }
+        });
+
+        // 編集モード中のドラッグ処理（タッチ＆マウス両対応）
+        let draggingControl = null;
+        let draggingTouchId = null;
+        let dragStartClientX = 0;
+        let dragStartClientY = 0;
+        let dragInitialOffsetX = 0;
+        let dragInitialOffsetY = 0;
+
+        function startControlDrag(el, clientX, clientY) {
+            draggingControl = el;
+            dragStartClientX = clientX;
+            dragStartClientY = clientY;
+            dragInitialOffsetX = parseFloat(el.dataset.offsetX || "0");
+            dragInitialOffsetY = parseFloat(el.dataset.offsetY || "0");
+        }
+
+        function moveControlDrag(clientX, clientY) {
+            if (!draggingControl) return;
+
+            let nextDx = dragInitialOffsetX + (clientX - dragStartClientX);
+            let nextDy = dragInitialOffsetY + (clientY - dragStartClientY);
+
+            // 一旦反映して画面外にはみ出していないかチェック・補正
+            draggingControl.style.transform = `translate(${nextDx}px, ${nextDy}px)`;
+            const rect = draggingControl.getBoundingClientRect();
+            const pad = 4;
+
+            if (rect.left < pad) nextDx += (pad - rect.left);
+            if (rect.right > window.innerWidth - pad) nextDx -= (rect.right - (window.innerWidth - pad));
+            if (rect.top < pad) nextDy += (pad - rect.top);
+            if (rect.bottom > window.innerHeight - pad) nextDy -= (rect.bottom - (window.innerHeight - pad));
+
+            draggingControl.dataset.offsetX = nextDx;
+            draggingControl.dataset.offsetY = nextDy;
+            draggingControl.style.transform = `translate(${nextDx}px, ${nextDy}px)`;
+        }
+
+        customizableControls.forEach(el => {
+            el.addEventListener("touchstart", function(e) {
+                if (!isEditingLayout) return;
+                e.preventDefault();
+                e.stopPropagation();
+                if (draggingControl === null && e.changedTouches.length > 0) {
+                    const touch = e.changedTouches[0];
+                    draggingTouchId = touch.identifier;
+                    startControlDrag(el, touch.clientX, touch.clientY);
+                }
+            }, { passive: false });
+
+            el.addEventListener("mousedown", function(e) {
+                if (!isEditingLayout) return;
+                e.preventDefault();
+                e.stopPropagation();
+                startControlDrag(el, e.clientX, e.clientY);
+            });
+        });
+
+        document.addEventListener("touchmove", function(e) {
+            if (!isEditingLayout || !draggingControl) return;
+            e.preventDefault();
+            for (let i = 0; i < e.changedTouches.length; i++) {
+                const touch = e.changedTouches[i];
+                if (touch.identifier === draggingTouchId) {
+                    moveControlDrag(touch.clientX, touch.clientY);
+                    break;
+                }
+            }
+        }, { passive: false });
+
+        function endControlTouchDrag(e) {
+            if (!isEditingLayout || !draggingControl) return;
+            for (let i = 0; i < e.changedTouches.length; i++) {
+                if (e.changedTouches[i].identifier === draggingTouchId) {
+                    draggingControl = null;
+                    draggingTouchId = null;
+                    break;
+                }
+            }
+        }
+        document.addEventListener("touchend", endControlTouchDrag, { passive: false });
+        document.addEventListener("touchcancel", endControlTouchDrag, { passive: false });
+
+        document.addEventListener("mousemove", function(e) {
+            if (!isEditingLayout || !draggingControl) return;
+            moveControlDrag(e.clientX, e.clientY);
+        });
+        document.addEventListener("mouseup", function() {
+            if (isEditingLayout && draggingControl) {
+                draggingControl = null;
+            }
+        });
+
+        // ==========================================
+        // キャラクター選択＆ゲーム進行
+        // ==========================================
         function openCharacterSelect() {
             if (animationFrameId) cancelAnimationFrame(animationFrameId);
             if (countdownTimerId) clearInterval(countdownTimerId);
 
             isSelectingChar = true;
+            isEditingLayout = false;
             isGameOver = false;
             isPaused = false;
             isCountingDown = false;
@@ -627,9 +928,9 @@
             gameOverOverlay.style.display = "none";
             pauseOverlay.style.display = "none";
             countdownOverlay.style.display = "none";
+            layoutEditorBanner.style.display = "none";
             charSelectOverlay.style.display = "flex";
 
-            // 背景のキャンバスを初期配置で描画しておく
             x = 185; y = 185;
             enemies = [];
             pendingSpawns = [];
@@ -638,13 +939,11 @@
             draw();
         }
 
-        // ★ キャラクターを選んで即ゲーム開始する関数
         function startWithCharacter(charType) {
             selectedCharacter = charType;
             isSelectingChar = false;
             charSelectOverlay.style.display = "none";
 
-            // 選んだキャラに合わせてスキルボタンの見た目・文字を切り替え
             if (selectedCharacter === "orange") {
                 btnSkill.classList.remove("purple");
                 btnSkill.innerHTML = "BIG<br>BANG";
@@ -663,7 +962,7 @@
 
         // PCキーボード操作
         document.addEventListener("keydown", function(event) {
-            if (isSelectingChar) return;
+            if (isSelectingChar || isEditingLayout) return;
 
             const keyLower = event.key.toLowerCase();
 
@@ -688,7 +987,6 @@
                 event.preventDefault();
                 tryDash();
             }
-            // AキーまたはSキーで現在選択中キャラの固有スキルを発動
             if (keyLower === "a" || keyLower === "s") {
                 event.preventDefault();
                 tryCharacterSkill();
@@ -703,7 +1001,7 @@
 
         // ポーズ処理
         function pauseGame() {
-            if (isSelectingChar || isGameOver || isPaused || isCountingDown) return;
+            if (isSelectingChar || isEditingLayout || isGameOver || isPaused || isCountingDown) return;
             isPaused = true;
             pausedAt = Date.now();
 
@@ -716,7 +1014,7 @@
 
         // 再開前の3秒カウントダウン処理
         function startResumeCountdown() {
-            if (!isPaused || isCountingDown) return;
+            if (!isPaused || isCountingDown || isEditingLayout) return;
             isPaused = false;
             isCountingDown = true;
 
@@ -768,7 +1066,7 @@
         }
 
         pauseBtn.addEventListener("click", function() {
-            if (isSelectingChar || isGameOver || isCountingDown) return;
+            if (isSelectingChar || isEditingLayout || isGameOver || isCountingDown) return;
             if (!isPaused) {
                 pauseGame();
             } else {
@@ -795,7 +1093,7 @@
         }
 
         function updateStickPosition(clientX, clientY) {
-            if (isSelectingChar || isPaused || isCountingDown || isGameOver) return;
+            if (isSelectingChar || isEditingLayout || isPaused || isCountingDown || isGameOver) return;
 
             const rect = stickBase.getBoundingClientRect();
             const centerX = rect.left + rect.width / 2;
@@ -856,6 +1154,7 @@
         }
 
         stickBase.addEventListener("touchstart", function(e) {
+            if (isEditingLayout) return;
             e.preventDefault();
             if (isSelectingChar || isPaused || isCountingDown || isGameOver) return;
             if (activeStickTouchId === null && e.changedTouches.length > 0) {
@@ -867,6 +1166,7 @@
         }, { passive: false });
 
         stickBase.addEventListener("touchmove", function(e) {
+            if (isEditingLayout) return;
             e.preventDefault();
             if (isSelectingChar || isPaused || isCountingDown || isGameOver) return;
             for (let i = 0; i < e.changedTouches.length; i++) {
@@ -892,6 +1192,7 @@
         stickBase.addEventListener("touchcancel", handleStickTouchEnd, { passive: false });
 
         stickBase.addEventListener("mousedown", function(e) {
+            if (isEditingLayout) return;
             e.preventDefault();
             if (isSelectingChar || isPaused || isCountingDown || isGameOver) return;
             isMouseDraggingStick = true;
@@ -910,21 +1211,25 @@
         });
 
         btnDash.addEventListener("touchstart", function(e) {
+            if (isEditingLayout) return;
             e.preventDefault();
             if (!isSelectingChar && !isPaused && !isCountingDown && !isGameOver) tryDash();
         }, { passive: false });
 
         btnDash.addEventListener("mousedown", function(e) {
+            if (isEditingLayout) return;
             e.preventDefault();
             if (!isSelectingChar && !isPaused && !isCountingDown && !isGameOver) tryDash();
         });
 
         btnSkill.addEventListener("touchstart", function(e) {
+            if (isEditingLayout) return;
             e.preventDefault();
             if (!isSelectingChar && !isPaused && !isCountingDown && !isGameOver) tryCharacterSkill();
         }, { passive: false });
 
         btnSkill.addEventListener("mousedown", function(e) {
+            if (isEditingLayout) return;
             e.preventDefault();
             if (!isSelectingChar && !isPaused && !isCountingDown && !isGameOver) tryCharacterSkill();
         });
@@ -973,9 +1278,8 @@
             }
         }
 
-        // 全キャラ共通ダッシュ
         function tryDash() {
-            if (isSelectingChar || isGameOver || isPaused || isCountingDown) return;
+            if (isSelectingChar || isEditingLayout || isGameOver || isPaused || isCountingDown) return;
             const now = Date.now();
             if (now - lastDashTime < dashCooldownTime) return;
 
@@ -995,7 +1299,6 @@
             lastDashTime = now;
         }
 
-        // ★ 選択中キャラクターの固有スキル分岐
         function tryCharacterSkill() {
             if (selectedCharacter === "orange") {
                 tryBigBang();
@@ -1004,9 +1307,8 @@
             }
         }
 
-        // オレンジキャラ固有：ビッグバン
         function tryBigBang() {
-            if (isSelectingChar || isGameOver || isPaused || isCountingDown) return;
+            if (isSelectingChar || isEditingLayout || isGameOver || isPaused || isCountingDown) return;
             const now = Date.now();
             if (isChargingBigBang) return;
             if (now - lastBigBangStartTime < bigBangCooldownTime) return;
@@ -1075,9 +1377,8 @@
             };
         }
 
-        // 紫キャラ固有：Slept Fall
         function trySleptFall() {
-            if (isSelectingChar || isGameOver || isPaused || isCountingDown) return;
+            if (isSelectingChar || isEditingLayout || isGameOver || isPaused || isCountingDown) return;
             const now = Date.now();
             if (now - lastSleptFallTime < sleptFallCooldownTime) return;
 
@@ -1107,7 +1408,6 @@
             elapsedSeconds = (now - startTime) / 1000;
             timeStatusEl.textContent = `生存: ${elapsedSeconds.toFixed(1)} 秒`;
 
-            // 共通ダッシュ表示
             const dashElapsed = now - lastDashTime;
             if (dashElapsed >= dashCooldownTime) {
                 dashStatusEl.textContent = "ダッシュ: OK!";
@@ -1120,7 +1420,6 @@
                 btnDash.classList.add("cooldown");
             }
 
-            // 選択キャラに応じた固有スキル表示
             if (selectedCharacter === "orange") {
                 if (isChargingBigBang) {
                     const chargeLeft = Math.max(0, (bigBangChargeDuration - (now - bigBangChargeStartTime)) / 1000).toFixed(1);
@@ -1276,7 +1575,6 @@
         function draw(renderTime = Date.now()) {
             ctx.clearRect(0, 0, canvas.width, canvas.height);
 
-            // Slept Fall 発動時の円形範囲エフェクト
             if (sleptFallWave) {
                 const waveElapsed = renderTime - sleptFallWave.startTime;
                 if (waveElapsed < sleptFallWaveDuration) {
@@ -1303,7 +1601,6 @@
                 }
             }
 
-            // ビッグバン溜め中の収束リングエフェクト
             if (isChargingBigBang) {
                 const progress = Math.min(1, (renderTime - bigBangChargeStartTime) / bigBangChargeDuration);
                 const chargeRadius = 55 * (1 - progress) + 18;
@@ -1317,7 +1614,6 @@
                 ctx.restore();
             }
 
-            // ★ 選択したキャラクターに応じたプレイヤー描画（オレンジ / 紫）
             if (dashFramesLeft > 0) {
                 ctx.fillStyle = "#00bfff";
             } else if (selectedCharacter === "orange") {
@@ -1330,7 +1626,6 @@
             ctx.lineWidth = 1.5;
             ctx.strokeRect(x, y, size, size);
 
-            // 点滅処理（出現予兆）
             for (let i = 0; i < pendingSpawns.length; i++) {
                 const pending = pendingSpawns[i];
                 const elapsed = renderTime - pending.scheduledAt;
@@ -1345,7 +1640,6 @@
                 }
             }
 
-            // 本物の敵
             for (let i = 0; i < enemies.length; i++) {
                 const enemy = enemies[i];
                 if (enemy.knockback) {
@@ -1364,7 +1658,6 @@
                 }
             }
 
-            // ビッグバン発動時の円形ギザギザ衝撃波エフェクト
             if (bigBangWave) {
                 const waveElapsed = renderTime - bigBangWave.startTime;
                 if (waveElapsed < bigBangWaveDuration) {
@@ -1393,7 +1686,7 @@
         }
 
         function gameLoop() {
-            if (!isSelectingChar && !isGameOver && !isPaused && !isCountingDown) {
+            if (!isSelectingChar && !isEditingLayout && !isGameOver && !isPaused && !isCountingDown) {
                 update();
                 draw();
                 animationFrameId = requestAnimationFrame(gameLoop);
@@ -1442,7 +1735,8 @@
             gameLoop();
         }
 
-        // 起動時はキャラクター選択画面を開く
+        // 起動時に保存済みの操作ボタン位置を読み込み、キャラクター選択画面を開く
+        loadSavedControlLayout();
         openCharacterSelect();
     </script>
 
