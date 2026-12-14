@@ -813,12 +813,12 @@
             return 1000;
         }
 
-        // 4隅出現までに挟む通常出現回数：50%で4回おき、30%で3回おき、10%で2回おき、10%で連続(0回)
+        // 4隅出現までに挟む通常出現回数：50%で3回おき、30%で2回おき、10%で1回おき、10%で連続(0回)
         function rollNormalWavesBeforeCorners() {
             const r = Math.random();
-            if (r < 0.50) return 4;
-            if (r < 0.80) return 3;
-            if (r < 0.90) return 2;
+            if (r < 0.50) return 3;
+            if (r < 0.80) return 2;
+            if (r < 0.90) return 1;
             return 0;
         }
 
