@@ -759,7 +759,7 @@
         // Mikero固有：縮小（SHRINK）設定（面積1/4 = 縦横1/2）
         const shrinkCooldownTime = 6000;
         const shrinkDuration = 4000;
-        const shrinkScale = 0.5; // 面積 0.5 × 0.5 = 0.25 (1/4)
+        const shrinkScale = 0.5;
         const shrinkEffectDuration = 350;
         let isShrunk = false;
         let shrinkStartTime = 0;
@@ -771,10 +771,10 @@
         let pendingSpawns = [];
         const enemySize = 30;
         const enemySpeed = 2.2;
-        const spawnInterval = 4000;
-        const spawnWarningDuration = 1000;
-        let nextWarningTime = 0;
-        let spawnWaveCount = 0;
+        const spawnWarningDuration = 1000; // 本物の敵が出現する1秒前に点滅ガイドを出す
+        let lastEnemySpawnAt = 0;          // 直近の「本物の敵が出現する予定時刻」
+        let nextWarningTime = 0;           // 次の点滅ガイドを開始する時刻
+        let normalWavesUntilCorners = 0;   // 次の4隅同時出現までに挟む通常出現の回数
 
         // 状態管理
         let startTime = 0;
@@ -799,6 +799,27 @@
             if (charType === "purple") return { r: 123, g: 44, b: 191 };
             if (charType === "mikero") return { r: 0, g: 255, b: 251 };
             return { r: 61, g: 122, b: 122 };
+        }
+
+        // ==========================================
+        // 敵出現タイミング＆4隅出現間隔の確率抽選
+        // ==========================================
+        // 本物の敵が出現する間隔：50%で4秒、20%で3秒、15%で2秒、15%で1秒
+        function rollNextRealEnemyInterval() {
+            const r = Math.random();
+            if (r < 0.50) return 4000;
+            if (r < 0.70) return 3000;
+            if (r < 0.85) return 2000;
+            return 1000;
+        }
+
+        // 4隅出現までに挟む通常出現回数：50%で4回おき、30%で3回おき、10%で2回おき、10%で連続(0回)
+        function rollNormalWavesBeforeCorners() {
+            const r = Math.random();
+            if (r < 0.50) return 4;
+            if (r < 0.80) return 3;
+            if (r < 0.90) return 2;
+            return 0;
         }
 
         // ==========================================
@@ -1165,9 +1186,11 @@
                     for (let i = 0; i < moveAfterimages.length; i++) {
                         moveAfterimages[i].createdAt += totalStoppedDuration;
                     }
+                    lastEnemySpawnAt += totalStoppedDuration;
                     nextWarningTime += totalStoppedDuration;
                     for (let i = 0; i < pendingSpawns.length; i++) {
                         pendingSpawns[i].scheduledAt += totalStoppedDuration;
+                        pendingSpawns[i].spawnAt += totalStoppedDuration;
                     }
                     for (let i = 0; i < enemies.length; i++) {
                         if (enemies[i].slowUntil > 0) {
@@ -1374,9 +1397,10 @@
             return { x: ex, y: ey };
         }
 
-        function scheduleEnemySpawn(now) {
-            spawnWaveCount++;
-            if (spawnWaveCount % 4 === 0) {
+        // 本物の敵の出現予定時刻(realEnemySpawnAt)と、その1秒前の点滅予兆をセットで登録
+        function scheduleEnemySpawn(warningStartTime, realEnemySpawnAt) {
+            if (normalWavesUntilCorners <= 0) {
+                // 4つの角から同時出現し、次の4隅出現までに挟む通常出現回数を再抽選
                 const margin = 10;
                 const corners = [
                     { x: margin, y: margin },
@@ -1385,11 +1409,24 @@
                     { x: canvas.width - enemySize - margin, y: canvas.height - enemySize - margin }
                 ];
                 for (let i = 0; i < corners.length; i++) {
-                    pendingSpawns.push({ x: corners[i].x, y: corners[i].y, scheduledAt: now });
+                    pendingSpawns.push({
+                        x: corners[i].x,
+                        y: corners[i].y,
+                        scheduledAt: warningStartTime,
+                        spawnAt: realEnemySpawnAt
+                    });
                 }
+                normalWavesUntilCorners = rollNormalWavesBeforeCorners();
             } else {
+                // 通常出現（ランダムな1辺から1体）
                 const pos = getRandomSpawnPos();
-                pendingSpawns.push({ x: pos.x, y: pos.y, scheduledAt: now });
+                pendingSpawns.push({
+                    x: pos.x,
+                    y: pos.y,
+                    scheduledAt: warningStartTime,
+                    spawnAt: realEnemySpawnAt
+                });
+                normalWavesUntilCorners--;
             }
         }
 
@@ -1564,7 +1601,6 @@
             if (isShrunk) return;
             if (now - lastShrinkEndTime < shrinkCooldownTime) return;
 
-            // 中心座標を保ったまま縮小（面積1/4 = 縦横1/2）
             const centerX = x + currentSize / 2;
             const centerY = y + currentSize / 2;
 
@@ -1677,7 +1713,6 @@
                     }
                 }
             } else {
-                // Mikero: SHRINK
                 btnSkill.classList.remove("charging", "warp-ready");
                 if (isShrunk) {
                     const shrinkLeft = Math.max(0, (shrinkDuration - (now - shrinkStartTime)) / 1000).toFixed(1);
@@ -1768,14 +1803,20 @@
                 }
             }
 
-            if (now >= nextWarningTime) {
-                scheduleEnemySpawn(now);
-                nextWarningTime += spawnInterval;
+            // 本物の敵出現時刻の1秒前（nextWarningTime）に達したら点滅ガイドを開始し、次の出現間隔を抽選
+            while (now >= nextWarningTime) {
+                const realEnemySpawnAt = nextWarningTime + spawnWarningDuration;
+                scheduleEnemySpawn(nextWarningTime, realEnemySpawnAt);
+                lastEnemySpawnAt = realEnemySpawnAt;
+
+                const nextInterval = rollNextRealEnemyInterval();
+                nextWarningTime = lastEnemySpawnAt + nextInterval - spawnWarningDuration;
             }
 
+            // 本物の敵の出現予定時刻(spawnAt)に達したら実体を出現させる
             for (let i = pendingSpawns.length - 1; i >= 0; i--) {
                 const pending = pendingSpawns[i];
-                if (now - pending.scheduledAt >= spawnWarningDuration) {
+                if (now >= pending.spawnAt) {
                     enemies.push({ x: pending.x, y: pending.y, knockback: null, slowUntil: 0 });
                     pendingSpawns.splice(i, 1);
                 }
@@ -2037,7 +2078,7 @@
                 ctx.restore();
             }
 
-            // ★ 選択したキャラクターに応じたプレイヤー描画
+            // 選択したキャラクターに応じたプレイヤー描画
             if (selectedCharacter === "orange") {
                 if (dashFramesLeft > 0) {
                     ctx.fillStyle = "#ffa64d";
@@ -2049,7 +2090,6 @@
             } else if (selectedCharacter === "teal") {
                 ctx.fillStyle = (dashFramesLeft > 0) ? "#6db3b3" : "#3d7a7a";
             } else {
-                // Mikero (#00fffb)
                 ctx.fillStyle = (dashFramesLeft > 0) ? "#99fffd" : "#00fffb";
             }
             ctx.fillRect(x, y, currentSize, currentSize);
@@ -2057,7 +2097,7 @@
             ctx.lineWidth = isShrunk ? 1.2 : 1.5;
             ctx.strokeRect(x, y, currentSize, currentSize);
 
-            // 点滅処理（出現予兆）
+            // 点滅処理（出現予兆：本物の敵が出る1秒前から半透明点滅ガイドを表示）
             for (let i = 0; i < pendingSpawns.length; i++) {
                 const pending = pendingSpawns[i];
                 const elapsed = renderTime - pending.scheduledAt;
@@ -2162,12 +2202,16 @@
 
             enemies = [];
             pendingSpawns = [];
-            spawnWaveCount = 1;
 
+            // 開始直後に最初の敵を1体出現させ、次の4隅出現までの通常回数を抽選
             const firstPos = getRandomSpawnPos();
             enemies.push({ x: firstPos.x, y: firstPos.y, knockback: null, slowUntil: 0 });
+            lastEnemySpawnAt = now;
+            normalWavesUntilCorners = rollNormalWavesBeforeCorners();
 
-            nextWarningTime = now + (spawnInterval - spawnWarningDuration);
+            // 次の本物の敵出現間隔を抽選し、その1秒前を点滅予兆開始時刻に設定
+            const firstInterval = rollNextRealEnemyInterval();
+            nextWarningTime = lastEnemySpawnAt + firstInterval - spawnWarningDuration;
 
             startTime = now;
             elapsedSeconds = 0;
@@ -2191,4 +2235,3 @@
 
 </body>
 </html>
-
