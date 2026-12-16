@@ -72,9 +72,18 @@
             background: linear-gradient(180deg, #f97316 0%, #c2410c 100%);
             border-color: #fed7aa;
         }
+        .key-badge.attack-fire.active {
+            background: linear-gradient(180deg, #ef4444 0%, #dc2626 100%);
+            border-color: #fef08a;
+        }
         .key-badge.parry-key.active {
             background: linear-gradient(180deg, #10b981 0%, #047857 100%);
             border-color: #6ee7b7;
+        }
+        .key-badge.attack-sp.active {
+    background: linear-gradient(180deg, #facc15 0%, #ca8a04 100%);
+    border-color: #fef08a;
+    color: #0f172a;
         }
         /* タッチ操作用ボタン */
         .touch-btn {
@@ -103,6 +112,10 @@
             background: rgba(234, 88, 12, 0.9);
             border-color: #fdba74;
         }
+        .touch-btn.fire-btn:active, .touch-btn.fire-btn.pressed {
+            background: rgba(220, 38, 38, 0.92);
+            border-color: #fef08a;
+        }
         .touch-btn.parry-btn:active, .touch-btn.parry-btn.pressed {
             background: rgba(16, 185, 129, 0.9);
             border-color: #6ee7b7;
@@ -116,62 +129,64 @@
     <canvas id="gameCanvas"></canvas>
 
     <!-- 上部UI：格闘ゲーム風HUD & デバッグステータス -->
+<!-- 上部UI：格闘ゲーム風HUD & デバッグステータス -->
     <div class="absolute top-0 left-0 right-0 p-3 sm:p-4 pointer-events-none flex flex-col gap-2">
-        <!-- 格闘ゲーム風トップバー -->
-        <div class="max-w-5xl w-full mx-auto flex items-center justify-between gap-3 sm:gap-4">
-            <!-- 1P ステータスバー -->
-            <div class="flex-1 flex flex-col">
-                <div class="flex items-center justify-between mb-1">
-                    <div class="flex items-center gap-2">
-                        <span class="bg-red-600 text-white text-xs font-black px-2 py-0.5 rounded shadow">1P</span>
-                        <span class="text-white font-bold tracking-wider text-xs sm:text-base drop-shadow">RYUJI (STRIKER)</span>
+        <!-- 上段：1Pバー + VS + 2Pバー（大きく横長） ＋ 右端にカメラ＆ボタン -->
+        <div class="w-full flex items-start justify-between gap-4">
+            <!-- 左〜中央エリア：1P & 2P ステータスバー（相手切替ボタンの少し左までいっぱいに広がる） -->
+            <div class="flex-1 flex items-center gap-3 sm:gap-4 min-w-0">
+                <!-- 1P ステータスバー -->
+                <div class="flex-1 flex flex-col min-w-0">
+                    <div class="flex items-center justify-between mb-1">
+                        <div class="flex items-center gap-2 truncate">
+                            <span class="bg-red-600 text-white text-xs font-black px-2 py-0.5 rounded shadow shrink-0">1P</span>
+                            <span class="text-white font-bold tracking-wider text-xs sm:text-base drop-shadow truncate">RYUJI (STRIKER)</span>
+                        </div>
+                        <span id="p1-hp-text" class="text-xs font-tech text-emerald-400 font-bold shrink-0 ml-2">1000 / 1000</span>
                     </div>
-                    <span id="p1-hp-text" class="text-xs font-tech text-emerald-400 font-bold">1000 / 1000</span>
-                </div>
-                <div class="h-3.5 sm:h-5 w-full bg-slate-900/90 rounded-sm p-0.5 border border-slate-600 shadow-lg overflow-hidden relative">
-                    <div id="p1-hp-bar" class="h-full w-full bg-gradient-to-r from-amber-500 via-yellow-400 to-emerald-400 rounded-xs transition-all duration-150"></div>
-                </div>
-            </div>
-
-            <!-- 中央タイマー風エンブレム -->
-            <div class="flex flex-col items-center justify-center bg-slate-900/90 border-2 border-amber-500/80 rounded-xl px-3 sm:px-4 py-1 shadow-xl shrink-0">
-                <span id="mode-badge" class="text-[9px] sm:text-[10px] text-amber-400 font-bold tracking-widest uppercase">VS AI</span>
-                <span class="font-tech text-lg sm:text-2xl font-black text-white leading-none">VS</span>
-            </div>
-
-            <!-- 2P (AI ファイター / サンドバッグ切替) ステータスバー -->
-            <div class="flex-1 flex flex-col">
-                <div class="flex items-center justify-between mb-1">
-                    <span id="p2-hp-text" class="text-xs font-tech text-rose-400 font-bold">1000 / 1000</span>
-                    <div class="flex items-center gap-2 ml-auto">
-                        <span id="p2-name" class="text-white font-bold tracking-wider text-xs sm:text-base drop-shadow">KENJI (AI MASTER)</span>
-                        <span id="p2-badge" class="bg-purple-600 text-white text-xs font-black px-2 py-0.5 rounded shadow">CPU</span>
+                    <div class="h-4 sm:h-6 w-full bg-slate-900/90 rounded-sm p-0.5 border border-slate-600 shadow-lg overflow-hidden relative">
+                        <div id="p1-hp-bar" class="h-full w-full bg-gradient-to-r from-amber-500 via-yellow-400 to-emerald-400 rounded-xs transition-all duration-150"></div>
+                    </div>
+                    <div class="flex items-center gap-2 mt-1">
+                        <span id="p1-sp-label" class="font-tech text-[10px] font-black text-amber-300 tracking-wider shrink-0">SP 0%</span>
+                        <div class="h-2.5 flex-1 bg-slate-950/90 rounded-sm p-0.5 border border-amber-500/40 overflow-hidden">
+                            <div id="p1-sp-bar" class="h-full w-0 bg-gradient-to-r from-sky-500 via-amber-400 to-yellow-300 transition-all duration-150"></div>
+                        </div>
                     </div>
                 </div>
-                <div class="h-3.5 sm:h-5 w-full bg-slate-900/90 rounded-sm p-0.5 border border-rose-500/70 shadow-lg overflow-hidden relative">
-                    <div id="p2-hp-bar" class="h-full w-full ml-auto bg-gradient-to-l from-purple-500 via-rose-500 to-amber-500 rounded-xs transition-all duration-150"></div>
-                    <div id="p2-infinite-label" class="hidden absolute inset-0 flex items-center justify-center text-[10px] font-tech font-bold text-white tracking-widest drop-shadow">
-                        INFINITE HP
+
+                <!-- 中央タイマー風エンブレム（VS） -->
+                <div class="flex flex-col items-center justify-center bg-slate-900/90 border-2 border-amber-500/80 rounded-xl px-3 sm:px-4 py-1 shadow-xl shrink-0">
+                    <span id="mode-badge" class="text-[9px] sm:text-[10px] text-amber-400 font-bold tracking-widest uppercase">VS AI</span>
+                    <span class="font-tech text-lg sm:text-2xl font-black text-white leading-none">VS</span>
+                </div>
+
+                <!-- 2P ステータスバー -->
+                <div class="flex-1 flex flex-col min-w-0">
+                    <div class="flex items-center justify-between mb-1">
+                        <span id="p2-hp-text" class="text-xs font-tech text-rose-400 font-bold shrink-0 mr-2">1000 / 1000</span>
+                        <div class="flex items-center gap-2 ml-auto truncate">
+                            <span id="p2-name" class="text-white font-bold tracking-wider text-xs sm:text-base drop-shadow truncate">KENJI (AI MASTER)</span>
+                            <span id="p2-badge" class="bg-purple-600 text-white text-xs font-black px-2 py-0.5 rounded shadow shrink-0">CPU</span>
+                        </div>
+                    </div>
+                    <div class="h-4 sm:h-6 w-full bg-slate-900/90 rounded-sm p-0.5 border border-rose-500/70 shadow-lg overflow-hidden relative">
+                        <div id="p2-hp-bar" class="h-full w-full ml-auto bg-gradient-to-l from-purple-500 via-rose-500 to-amber-500 rounded-xs transition-all duration-150"></div>
+                        <div id="p2-infinite-label" class="hidden absolute inset-0 flex items-center justify-center text-[10px] font-tech font-bold text-white tracking-widest drop-shadow">
+                            INFINITE HP
+                        </div>
+                    </div>
+                    <div id="p2-sp-container" class="flex items-center gap-2 mt-1">
+                        <div class="h-2.5 flex-1 bg-slate-950/90 rounded-sm p-0.5 border border-purple-500/40 overflow-hidden">
+                            <div id="p2-sp-bar" class="h-full w-0 ml-auto bg-gradient-to-l from-fuchsia-500 via-purple-400 to-amber-300 transition-all duration-150"></div>
+                        </div>
+                        <span id="p2-sp-label" class="font-tech text-[10px] font-black text-purple-300 tracking-wider shrink-0">SP 0%</span>
                     </div>
                 </div>
             </div>
-        </div>
 
-        <!-- コンボ表示（左側） & カメラモニター・モード切替（右側） -->
-        <div class="max-w-5xl w-full mx-auto flex justify-between items-start mt-1">
-            <!-- コンボ＆ダメージ累計表示 -->
-            <div id="combo-panel" class="opacity-0 transition-opacity duration-200 bg-slate-900/80 backdrop-blur-md border-l-4 border-amber-400 rounded-r-lg px-4 py-2 text-white shadow-xl">
-                <div class="flex items-baseline gap-1.5">
-                    <span id="combo-count" class="font-tech text-3xl sm:text-4xl font-black text-amber-400 italic">0</span>
-                    <span class="font-tech text-sm sm:text-base font-bold text-white tracking-wider">HITS!</span>
-                </div>
-                <div class="text-xs text-slate-300 font-tech mt-0.5">
-                    TOTAL DMG: <span id="combo-damage" class="text-rose-400 font-bold">0</span>
-                </div>
-            </div>
-
-            <!-- カメラズームインジケーター＆対戦コントロール -->
-            <div class="ml-auto flex flex-col items-end gap-2">
+            <!-- 右端エリア：カメラズームインジケーター＆対戦コントロール -->
+            <div class="flex flex-col items-end gap-2 shrink-0">
                 <div class="bg-slate-900/80 backdrop-blur-md border border-slate-700/80 rounded-lg px-3 py-1.5 text-xs text-slate-300 shadow-lg flex items-center gap-3">
                     <div class="flex items-center gap-1.5">
                         <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
@@ -199,6 +214,19 @@
                 </div>
             </div>
         </div>
+
+        <!-- 下段：コンボ＆ダメージ累計表示（左側） -->
+        <div class="w-full flex justify-start mt-1">
+            <div id="combo-panel" class="opacity-0 transition-opacity duration-200 bg-slate-900/80 backdrop-blur-md border-l-4 border-amber-400 rounded-r-lg px-4 py-2 text-white shadow-xl">
+                <div class="flex items-baseline gap-1.5">
+                    <span id="combo-count" class="font-tech text-3xl sm:text-4xl font-black text-amber-400 italic">0</span>
+                    <span class="font-tech text-sm sm:text-base font-bold text-white tracking-wider">HITS!</span>
+                </div>
+                <div class="text-xs text-slate-300 font-tech mt-0.5">
+                    TOTAL DMG: <span id="combo-damage" class="text-rose-400 font-bold">0</span>
+                </div>
+            </div>
+        </div>
     </div>
 
     <!-- KO / 決着バナーオーバーレイ -->
@@ -211,68 +239,82 @@
     </div>
 
     <!-- 下部UI：操作ガイド（PCキーボード表示） -->
-    <div class="hidden md:flex absolute bottom-4 left-1/2 -translate-x-1/2 pointer-events-none bg-slate-900/85 backdrop-blur-md border border-slate-700/80 rounded-2xl px-5 py-2.5 shadow-2xl items-center gap-4 text-slate-200 text-xs sm:text-sm whitespace-nowrap">
-        <div class="flex items-center gap-1.5">
+<div class="hidden md:flex absolute top-36 left-1/2 -translate-x-1/2 pointer-events-none bg-slate-900/75 backdrop-blur-md border border-slate-700/80 rounded-xl px-3 py-1.5 shadow-xl items-center gap-2.5 text-slate-200 text-[11px] whitespace-nowrap">
+        <div class="flex items-center gap-1">
             <span id="key-left" class="key-badge">←</span>
             <span id="key-right" class="key-badge">→</span>
             <span class="font-bold text-slate-300 ml-0.5">移動</span>
         </div>
         <div class="h-4 w-px bg-slate-700"></div>
-        <div class="flex items-center gap-1.5">
+        <div class="flex items-center gap-1">
             <span id="key-up" class="key-badge">↑</span>
             <span class="font-bold text-slate-300 ml-0.5">ジャンプ</span>
         </div>
         <div class="h-4 w-px bg-slate-700"></div>
-        <div class="flex items-center gap-1.5">
+        <div class="flex items-center gap-1">
             <span id="key-down" class="key-badge">↓</span>
             <span class="font-bold text-slate-300 ml-0.5">しゃがみ</span>
         </div>
         <div class="h-4 w-px bg-slate-700"></div>
-        <div class="flex items-center gap-1.5">
+        <div class="flex items-center gap-1">
             <span id="key-space" class="key-badge parry-key">SPACE</span>
-            <span class="font-bold text-emerald-300 ml-0.5">ジャストガード(4F)</span>
+            <span class="font-bold text-emerald-300 ml-0.5">ジャストガード</span>
         </div>
         <div class="h-4 w-px bg-slate-700"></div>
-        <div class="flex items-center gap-1.5">
+        <div class="flex items-center gap-1">
+            <span id="key-q" class="key-badge attack-fire">Q</span>
+            <span class="font-bold text-rose-400 ml-0.5">炎の弾</span>
+        </div>
+        <div class="h-4 w-px bg-slate-700"></div>
+        <div class="flex items-center gap-1">
             <span id="key-a" class="key-badge attack-punch">A</span>
             <span class="font-bold text-sky-300 ml-0.5">パンチ</span>
         </div>
         <div class="h-4 w-px bg-slate-700"></div>
-        <div class="flex items-center gap-1.5">
-            <span id="key-w" class="key-badge attack-kick">W</span>
-            <span class="font-bold text-orange-300 ml-0.5">キック</span>
-            <span class="text-slate-400 text-[11px] ml-1">(→→W: 強烈キック)</span>
-        </div>
-    </div>
+<div class="flex items-center gap-1">
+          <span id="key-w" class="key-badge attack-kick">W</span>
+          <span class="font-bold text-orange-300 ml-0.5">キック</span>
+          <span class="text-slate-400 text-[10px] ml-0.5">(→→W:強)</span>
+      </div>
+      <div class="h-4 w-px bg-slate-700"></div>
+      <div class="flex items-center gap-1">
+          <span id="key-e" class="key-badge attack-sp">E</span>
+          <span class="font-bold text-yellow-300 ml-0.5">必殺</span>
+      </div>
+  </div>
 
     <!-- モバイル・タブレット用タッチコントローラー -->
-    <div class="md:hidden absolute bottom-5 left-5 right-5 flex justify-between items-end pointer-events-none">
+    <div class="md:hidden absolute bottom-5 left-4 right-4 flex justify-between items-end pointer-events-none">
         <!-- 左右移動＆しゃがみボタン -->
-        <div class="flex items-end gap-2.5 pointer-events-auto">
-            <button id="touch-left" class="touch-btn w-14 h-14 text-xl font-bold" aria-label="左移動">◀</button>
-            <button id="touch-down" class="touch-btn w-14 h-14 flex-col" aria-label="しゃがみ">
-                <span class="text-sm font-black leading-none">▼</span>
-                <span class="text-[9px] font-bold">CROUCH</span>
+        <div class="flex items-end gap-2 pointer-events-auto">
+            <button id="touch-left" class="touch-btn w-13 h-13 w-12 h-12 text-lg font-bold" aria-label="左移動">◀</button>
+            <button id="touch-down" class="touch-btn w-12 h-12 flex-col" aria-label="しゃがみ">
+                <span class="text-xs font-black leading-none">▼</span>
+                <span class="text-[8px] font-bold">CROUCH</span>
             </button>
-            <button id="touch-right" class="touch-btn w-14 h-14 text-xl font-bold" aria-label="右移動">▶</button>
+            <button id="touch-right" class="touch-btn w-12 h-12 text-lg font-bold" aria-label="右移動">▶</button>
         </div>
         <!-- 攻撃＆ジャストガード＆ジャンプボタン -->
-        <div class="flex items-end gap-2 pointer-events-auto">
-            <button id="touch-parry" class="touch-btn parry-btn w-14 h-14 flex-col" aria-label="ジャストガード">
-                <span class="text-[11px] font-black text-emerald-300 leading-none">GUARD</span>
-                <span class="text-[9px] font-bold">4F</span>
+        <div class="flex items-end gap-1.5 pointer-events-auto">
+            <button id="touch-parry" class="touch-btn parry-btn w-12 h-12 flex-col" aria-label="ジャストガード">
+                <span class="text-[10px] font-black text-emerald-300 leading-none">GUARD</span>
+                <span class="text-[8px] font-bold">10F</span>
             </button>
-            <button id="touch-punch" class="touch-btn punch-btn w-14 h-14 flex-col" aria-label="パンチ">
-                <span class="text-sm font-black text-sky-300 leading-none">A</span>
-                <span class="text-[10px] font-bold">PUNCH</span>
+            <button id="touch-fire" class="touch-btn fire-btn w-12 h-12 flex-col mb-1.5" aria-label="炎の弾">
+                <span class="text-xs font-black text-rose-300 leading-none">Q</span>
+                <span class="text-[8px] font-bold">FIRE</span>
             </button>
-            <button id="touch-kick" class="touch-btn kick-btn w-14 h-14 flex-col mb-3" aria-label="キック">
-                <span class="text-sm font-black text-orange-300 leading-none">W</span>
-                <span class="text-[10px] font-bold">KICK</span>
+            <button id="touch-punch" class="touch-btn punch-btn w-12 h-12 flex-col" aria-label="パンチ">
+                <span class="text-xs font-black text-sky-300 leading-none">A</span>
+                <span class="text-[8px] font-bold">PUNCH</span>
             </button>
-            <button id="touch-up" class="touch-btn w-14 h-14 flex-col mb-6" aria-label="ジャンプ">
-                <span class="text-sm font-black leading-none">▲</span>
-                <span class="text-[10px] font-bold">JUMP</span>
+            <button id="touch-kick" class="touch-btn kick-btn w-12 h-12 flex-col mb-2.5" aria-label="キック">
+                <span class="text-xs font-black text-orange-300 leading-none">W</span>
+                <span class="text-[8px] font-bold">KICK</span>
+            </button>
+            <button id="touch-up" class="touch-btn w-12 h-12 flex-col mb-5" aria-label="ジャンプ">
+                <span class="text-xs font-black leading-none">▲</span>
+                <span class="text-[8px] font-bold">JUMP</span>
             </button>
         </div>
     </div>
@@ -292,8 +334,14 @@ window.onload = function () {
     const keyDownBadge = document.getElementById('key-down');
     const keyABadge = document.getElementById('key-a');
     const keyWBadge = document.getElementById('key-w');
+    const keyQBadge = document.getElementById('key-q');
     const keySpaceBadge = document.getElementById('key-space');
-
+    const keyEBadge = document.getElementById('key-e');
+    const p1SpBar = document.getElementById('p1-sp-bar');
+    const p1SpLabel = document.getElementById('p1-sp-label');
+    const p2SpBar = document.getElementById('p2-sp-bar');
+    const p2SpLabel = document.getElementById('p2-sp-label');
+    const p2SpContainer = document.getElementById('p2-sp-container');
     const comboPanel = document.getElementById('combo-panel');
     const comboCountEl = document.getElementById('combo-count');
     const comboDamageEl = document.getElementById('combo-damage');
@@ -326,7 +374,9 @@ window.onload = function () {
         ArrowDown: false,
         KeyA: false,
         KeyW: false,
-        Space: false
+        KeyQ: false,
+        Space: false,
+        KeyE: false
     };
 
     // コマンド入力履歴管理（→→W などの連続入力判定用）
@@ -354,7 +404,7 @@ window.onload = function () {
     // 攻撃フレームデータ定義
     const ATTACK_DATA = {
         punch: {
-            startup: 3,       // 発生を素早く（3F）
+            startup: 2,      // 発生前隙を延長（16F: 見てからギリギリ反応できる早さ）
             active: 5,
             recovery: 2,      // 後隙を大幅に短縮（2F）し、次の攻撃へ繋げやすく調整
             damage: 35,
@@ -365,10 +415,11 @@ window.onload = function () {
             reachX: 98,
             reachY: 36,
             offsetY: -86,
+            spGain: 15,
             isLow: false
         },
         kick: {
-            startup: 7,
+            startup: 8,      // キックは前隙をパンチより長めに（24F: 反射神経で合わせやすい）
             active: 7,
             recovery: 12,
             damage: 75,
@@ -379,20 +430,22 @@ window.onload = function () {
             reachX: 132,
             reachY: 46,
             offsetY: -78,
+            spGain: 15,
             isLow: false
         },
         heavyKick: {
-            startup: 8,
+            startup: 12,      // 強烈キックは大きな予備動作あり（32F）
             active: 8,
             recovery: 15,
             damage: 145,
             hitStop: 13,
             launchVy: -4.2,
-            pushback: 28.0,   // 強烈な吹き飛ばしノックバック
+            pushback: 40.0,   // 強烈な吹き飛ばしノックバック
             swingForce: 0.28,
             reachX: 156,
             reachY: 54,
             offsetY: -76,
+            spGain: 15,
             isLow: false
         },
         crouchPunch: {
@@ -407,10 +460,11 @@ window.onload = function () {
             reachX: 92,
             reachY: 28,
             offsetY: -44,
+            spGain: 15,
             isLow: false
         },
         crouchKick: {
-            startup: 6,
+            startup: 10,
             active: 7,
             recovery: 11,
             damage: 65,
@@ -421,8 +475,39 @@ window.onload = function () {
             reachX: 138,
             reachY: 26,
             offsetY: -18,
+            spGain: 15,
             isLow: true
-        }
+        },
+        fireball: {
+            startup: 3,      // 若干の前隙（26F: 炎を溜めて構える動作）
+            active: 1,        // 発射フレーム
+            recovery: 10,     // 発射後の硬直
+            damage: 85,
+            hitStop: 7,
+            launchVy: -2.0,
+            pushback: 16.0,
+            swingForce: 0.18,
+            speed: 8.5,       // ややゆっくりめの弾速
+            radius: 22,
+            spGain: 15,
+            isLow: false
+        },
+        specialPunch: {
+    startup: 1,       // 前隙わずか1F
+    active: 6,
+    recovery: 16,
+    damage: 110,
+    spGain: 0,
+    stunFrames: 120,  // 2秒間（120F）気絶
+    hitStop: 14,
+    launchVy: 0,
+    pushback: 6.0,
+    swingForce: 0.22,
+    reachX: 118,
+    reachY: 42,
+    offsetY: -86,
+    isLow: false
+}
     };
 
     // ファイター生成ファクトリ（1P・2P AI共通構造）
@@ -440,6 +525,7 @@ window.onload = function () {
             facing: config.facing,
             hp: 1000,
             maxHp: 1000,
+            sp: 0, maxSp: 100, isStunned: false,
             speed: config.speed || 8.2,
             jumpPower: -18.5,
             gravity: 0.88,
@@ -452,9 +538,11 @@ window.onload = function () {
             attackType: null,
             attackTimer: 0,
             attackHitRegistered: false,
+            fireballSpawned: false,
+            fireballCooldown: 0,
             hitstunTimer: 0,
             flashTimer: 0,
-            justGuardTimer: 0,      // 4F以内のジャストガード受付残りフレーム
+            justGuardTimer: 0,      // ジャストガード受付残りフレーム
             justGuardCooldown: 0,   // 空振り時の連打防止クールダウン
             justGuardSuccessAnim: 0,// ジャストガード成功時のオーラ演出用
             palette: config.palette
@@ -527,7 +615,8 @@ window.onload = function () {
         hp: Infinity
     };
 
-    // エフェクト管理配列
+    // 飛翔体（炎の弾）・エフェクト管理配列
+    const projectiles = [];
     const particles = [];
     const damagePopups = [];
     const shockwaves = [];
@@ -535,10 +624,10 @@ window.onload = function () {
     // カメラオブジェクト
     const camera = {
         x: 0,
-        y: -140,
+        y: -20,
         zoom: 1.0,
         targetX: 0,
-        targetY: -140,
+        targetY: -20,
         targetZoom: 1.0
     };
 
@@ -560,17 +649,19 @@ window.onload = function () {
         keyDownBadge?.classList.toggle('active', keys.ArrowDown);
         keyABadge?.classList.toggle('active', keys.KeyA);
         keyWBadge?.classList.toggle('active', keys.KeyW);
+        keyQBadge?.classList.toggle('active', keys.KeyQ);
         keySpaceBadge?.classList.toggle('active', keys.Space);
+        keyEBadge?.classList.toggle('active', keys.KeyE);
     }
 
-    // ジャストガード（Spaceキー）発動処理（押してから4F以内有効）
+    // ジャストガード（Spaceキー）発動処理
     function triggerJustGuard(fighter) {
         if (koResetTimer > 0) return;
         if (fighter.state === 'hitstun' || fighter.state === 'ko' || fighter.state === 'attack') return;
         if (fighter.justGuardCooldown > 0) return;
 
-        fighter.justGuardTimer = 4;       // 厳密に4フレーム以内の攻撃を無効化
-        fighter.justGuardCooldown = 18;   // 連打防止クールダウン
+        fighter.justGuardTimer = 10;      // 猶予10フレーム
+        fighter.justGuardCooldown = 24;   // 空振り時の連打防止クールダウン
     }
 
     // コマンド入力を記録＆直近の「→→」成立チェック
@@ -588,7 +679,7 @@ window.onload = function () {
             if (recent[i].code === 'ArrowRight') {
                 rightCount++;
                 if (rightCount >= 2) return true;
-            } else if (recent[i].code === 'ArrowLeft' || recent[i].code === 'KeyW' || recent[i].code === 'KeyA') {
+            } else if (recent[i].code === 'ArrowLeft' || recent[i].code === 'KeyW' || recent[i].code === 'KeyA' || recent[i].code === 'KeyQ') {
                 break;
             }
         }
@@ -599,28 +690,44 @@ window.onload = function () {
     function startFighterAttack(fighter, requestedType) {
         if (koResetTimer > 0) return false;
         if (fighter.state === 'hitstun' || fighter.state === 'ko') return false;
+        if (requestedType === 'specialPunch') {
+    if (fighter.sp < fighter.maxSp) return false;
+    fighter.sp = 0;
+    fighter.isCrouching = false;
+    updateHudBars();
+}
+
+        // 炎の弾のクールダウン中は発動不可
+        if (requestedType === 'fireball' && fighter.fireballCooldown > 0) {
+            return false;
+        }
 
         let type = requestedType;
-        if (fighter.isGrounded && fighter.isCrouching) {
+        if (fighter.isGrounded && fighter.isCrouching && requestedType !== 'fireball') {
             if (requestedType === 'punch') type = 'crouchPunch';
             if (requestedType === 'kick' || requestedType === 'heavyKick') type = 'crouchKick';
         }
 
         // 立ち状態からの新規攻撃か、パンチヒット後のコンボキャンセルか判定
-        const canCancelToKick =
-            fighter.state === 'attack' &&
-            (fighter.attackType === 'punch' || fighter.attackType === 'crouchPunch') &&
-            fighter.attackHitRegistered &&
-            (type === 'kick' || type === 'crouchKick' || type === 'heavyKick');
+const canCancelToNext =
+    fighter.state === 'attack' &&
+    (fighter.attackType === 'punch' || fighter.attackType === 'crouchPunch') &&
+    fighter.attackHitRegistered &&
+    (type === 'kick' || type === 'crouchKick' || type === 'heavyKick' || type === 'fireball' || type === 'specialPunch');
 
-        if (fighter.state !== 'attack' || canCancelToKick) {
+        if (fighter.state !== 'attack' || canCancelToNext) {
             fighter.state = 'attack';
             fighter.attackType = type;
             fighter.attackTimer = 0;
             fighter.attackHitRegistered = false;
+            fighter.fireballSpawned = false;
 
-            // 技ごとの前進踏み込みとストレッチ演出
-            if (type === 'heavyKick') {
+            if (type === 'fireball') {
+                fighter.isCrouching = false;
+                if (fighter.isGrounded) fighter.vx *= 0.3;
+                fighter.squashX = 0.88;
+                fighter.squashY = 1.12;
+            } else if (type === 'heavyKick') {
                 fighter.facing = 1; // 右方向への強烈キック
                 if (fighter.isGrounded) {
                     fighter.vx = fighter.facing * 9.5;
@@ -635,7 +742,7 @@ window.onload = function () {
                 if (fighter.isGrounded) fighter.vx = fighter.facing * 5.2;
                 fighter.squashX = 1.18;
                 fighter.squashY = 0.86;
-            } else if (type === 'punch' || type === 'crouchPunch') {
+            } else if (type === 'punch' || fighter.attackType === 'crouchPunch') {
                 if (fighter.isGrounded) fighter.vx = fighter.facing * 2.2;
                 fighter.squashX = 1.08;
                 fighter.squashY = 0.94;
@@ -645,7 +752,59 @@ window.onload = function () {
         return false;
     }
 
-    // HUDのHPバー更新
+    // 炎の弾（飛翔体）生成処理
+    function spawnFireball(fighter) {
+        const data = ATTACK_DATA.fireball;
+        const spawnX = fighter.x + fighter.facing * 54;
+        const spawnY = fighter.y - 76;
+
+        projectiles.push({
+            ownerId: fighter.id,
+            ownerIsAI: fighter.isAI,
+            x: spawnX,
+            y: spawnY,
+            vx: fighter.facing * data.speed,
+            facing: fighter.facing,
+            radius: data.radius,
+            damage: data.damage,
+            hitStop: data.hitStop,
+            launchVy: data.launchVy,
+            pushback: data.pushback,
+            swingForce: data.swingForce,
+            life: 160,
+            age: 0
+        });
+
+        fighter.fireballCooldown = 48; // 連射防止クールダウン
+        fighter.vx = -fighter.facing * 2.4; // 発射反動
+        fighter.squashX = 1.16;
+        fighter.squashY = 0.88;
+
+        // 発射瞬間の炎フラッシュ＆火花
+        shockwaves.push({
+            x: spawnX,
+            y: spawnY,
+            radius: 8,
+            maxRadius: 52,
+            alpha: 0.9,
+            color: '#fb923c',
+            lineWidth: 4
+        });
+        for (let i = 0; i < 10; i++) {
+            particles.push({
+                x: spawnX,
+                y: spawnY + (Math.random() - 0.5) * 18,
+                vx: fighter.facing * (3 + Math.random() * 5),
+                vy: (Math.random() - 0.5) * 4,
+                size: 3 + Math.random() * 3.5,
+                alpha: 1.0,
+                color: i % 2 === 0 ? '#ef4444' : '#fde047',
+                life: 14 + Math.random() * 8
+            });
+        }
+    }
+
+// HUDのHPバー＆SPゲージ更新
     function updateHudBars() {
         const p1Ratio = Math.max(0, player.hp / player.maxHp);
         p1HpBar.style.width = `${p1Ratio * 100}%`;
@@ -659,12 +818,27 @@ window.onload = function () {
             p2HpBar.style.width = '100%';
             p2HpText.textContent = '∞ / ∞';
         }
+
+        // 1P・2P SPゲージ更新
+        const p1SpRatio = Math.min(1, player.sp / player.maxSp);
+        p1SpBar.style.width = `${p1SpRatio * 100}%`;
+        p1SpLabel.textContent = p1SpRatio >= 1 ? 'SP MAX [E]' : `SP ${Math.floor(player.sp)}%`;
+
+        if (gameMode === 'ai') {
+            p2SpContainer.classList.remove('invisible');
+            const p2SpRatio = Math.min(1, enemyAI.sp / enemyAI.maxSp);
+            p2SpBar.style.width = `${p2SpRatio * 100}%`;
+            p2SpLabel.textContent = p2SpRatio >= 1 ? 'SP MAX' : `SP ${Math.floor(enemyAI.sp)}%`;
+        } else {
+            p2SpContainer.classList.add('invisible');
+        }
     }
 
     // ラウンド＆位置リセット
     function resetMatch(resetPositionsOnly = false) {
         koResetTimer = 0;
         koBanner.classList.add('hidden');
+        projectiles.length = 0;
 
         // 1Pリセット
         player.x = -220;
@@ -677,11 +851,17 @@ window.onload = function () {
         player.state = 'idle';
         player.attackType = null;
         player.attackTimer = 0;
+        player.fireballSpawned = false;
+        player.fireballCooldown = 0;
         player.hitstunTimer = 0;
+        player.isStunned = false;
         player.justGuardTimer = 0;
         player.justGuardCooldown = 0;
         player.justGuardSuccessAnim = 0;
-        if (!resetPositionsOnly) player.hp = player.maxHp;
+        if (!resetPositionsOnly) {
+            player.hp = player.maxHp;
+            player.sp = 0;
+        }
 
         // 2P AIリセット
         enemyAI.x = 240;
@@ -694,11 +874,17 @@ window.onload = function () {
         enemyAI.state = 'idle';
         enemyAI.attackType = null;
         enemyAI.attackTimer = 0;
+        enemyAI.fireballSpawned = false;
+        enemyAI.fireballCooldown = 0;
         enemyAI.hitstunTimer = 0;
+        enemyAI.isStunned = false;
         enemyAI.justGuardTimer = 0;
         enemyAI.justGuardCooldown = 0;
         enemyAI.justGuardSuccessAnim = 0;
-        if (!resetPositionsOnly) enemyAI.hp = enemyAI.maxHp;
+        if (!resetPositionsOnly) {
+            enemyAI.hp = enemyAI.maxHp;
+            enemyAI.sp = 0;
+        }
 
         aiBrain.decisionTimer = 10;
         aiBrain.currentIntent = 'approach';
@@ -765,6 +951,10 @@ window.onload = function () {
                 }
                 if (e.code === 'Space') {
                     triggerJustGuard(player);
+                } else if (e.code === 'KeyE') {
+                    startFighterAttack(player, 'specialPunch');
+                } else if (e.code === 'KeyQ') {
+                    startFighterAttack(player, 'fireball');
                 } else if (e.code === 'KeyA') {
                     startFighterAttack(player, 'punch');
                 } else if (e.code === 'KeyW') {
@@ -822,6 +1012,7 @@ window.onload = function () {
     bindTouchButton('touch-down', 'ArrowDown');
     bindTouchButton('touch-up', 'ArrowUp');
     bindTouchButton('touch-parry', 'Space', () => triggerJustGuard(player));
+    bindTouchButton('touch-fire', 'KeyQ', () => startFighterAttack(player, 'fireball'));
     bindTouchButton('touch-punch', 'KeyA', () => startFighterAttack(player, 'punch'));
     bindTouchButton('touch-kick', 'KeyW', () => {
         if (player.isGrounded && !player.isCrouching && hasDoubleRightCommand()) {
@@ -849,27 +1040,29 @@ window.onload = function () {
     }
 
     function spawnHitSparks(x, y, type, dir) {
-        const isHeavy = type === 'kick' || type === 'crouchKick' || type === 'heavyKick';
+        const isFire = type === 'fireball';
+        const isSpecial = type === 'specialPunch';
+        const isHeavy = type === 'kick' || type === 'crouchKick' || type === 'heavyKick' || isFire || isSpecial;
         const isParry = type === 'justGuard';
-        const count = isParry ? 20 : (type === 'heavyKick' ? 28 : (isHeavy ? 18 : 11));
+        const count = isParry ? 20 : (isSpecial ? 32 : (isFire ? 26 : (type === 'heavyKick' ? 28 : (isHeavy ? 18 : 11))));
         const mainColor = isParry
             ? '#34d399'
-            : (type === 'heavyKick' ? '#ef4444' : (isHeavy ? '#fb923c' : '#38bdf8'));
+            : (isSpecial ? '#facc15' : (isFire ? '#f97316' : (type === 'heavyKick' ? '#ef4444' : (isHeavy ? '#fb923c' : '#38bdf8'))));
 
         shockwaves.push({
             x,
             y,
             radius: 10,
-            maxRadius: isParry ? 85 : (type === 'heavyKick' ? 120 : (isHeavy ? 78 : 48)),
+            maxRadius: isParry ? 85 : (isSpecial ? 130 : (isFire ? 105 : (type === 'heavyKick' ? 120 : (isHeavy ? 78 : 48)))),
             alpha: 0.95,
             color: mainColor,
-            lineWidth: isParry ? 6 : (type === 'heavyKick' ? 7 : (isHeavy ? 5 : 3.5))
+            lineWidth: isParry ? 6 : (isSpecial || isFire || type === 'heavyKick' ? 7 : (isHeavy ? 5 : 3.5))
         });
 
         for (let i = 0; i < count; i++) {
-            const spread = (Math.random() - 0.5) * 1.9;
+            const spread = (Math.random() - 0.5) * (isFire || isSpecial ? 2.8 : 1.9);
             const speed = (isHeavy ? 9 : 6) + Math.random() * 11;
-            const angle = isParry ? (Math.random() * Math.PI * 2) : (dir === 1 ? spread : Math.PI + spread);
+            const angle = (isParry || isFire || isSpecial) ? (Math.random() * Math.PI * 2) : (dir === 1 ? spread : Math.PI + spread);
             particles.push({
                 x,
                 y,
@@ -877,7 +1070,7 @@ window.onload = function () {
                 vy: Math.sin(angle) * speed - 2.0,
                 size: Math.random() * 4.5 + 2.5,
                 alpha: 1.0,
-                color: i % 2 === 0 ? mainColor : '#fef08a',
+                color: i % 2 === 0 ? mainColor : (isFire ? '#ef4444' : '#fef08a'),
                 life: 16 + Math.random() * 12
             });
         }
@@ -896,9 +1089,9 @@ window.onload = function () {
         });
     }
 
-    // 攻撃当たり判定（Hitbox）の計算
+    // 攻撃当たり判定（Hitbox）の計算（近接技用）
     function getAttackHitbox(fighter) {
-        if (fighter.state !== 'attack' || !fighter.attackType) return null;
+        if (fighter.state !== 'attack' || !fighter.attackType || fighter.attackType === 'fireball') return null;
         const data = ATTACK_DATA[fighter.attackType];
         if (fighter.attackTimer <= data.startup || fighter.attackTimer > data.startup + data.active) {
             return null;
@@ -915,26 +1108,28 @@ window.onload = function () {
         };
     }
 
-    // ファイター同士の攻撃ヒット＆ジャストガード解決
-    function resolveFighterHit(attacker, defender, hitbox) {
+    // ファイター同士の攻撃ヒット＆ジャストガード解決（近接＆炎の弾共通）
+    function resolveFighterHit(attacker, defender, hitbox, customHitPos = null) {
         const data = hitbox.data;
-        const hitX = attacker.x + attacker.facing * (data.reachX * 0.65);
-        const hitY = attacker.y + data.offsetY;
+        const hitDir = customHitPos ? customHitPos.dir : attacker.facing;
+        const hitX = customHitPos ? customHitPos.x : (attacker.x + attacker.facing * (data.reachX * 0.65));
+        const hitY = customHitPos ? customHitPos.y : (attacker.y + data.offsetY);
 
-        // 4F以内のジャストガード判定（後ろ入力ガードは廃止済み）
+        // ジャストガード判定
         const isJustGuarded = defender.justGuardTimer > 0;
 
         if (isJustGuarded) {
-            // ジャストガード成功：ダメージ完全無効化＆相手を弾き返す
             defender.justGuardTimer = 0;
             defender.justGuardCooldown = 0;
             defender.justGuardSuccessAnim = 18;
-            defender.vx = -attacker.facing * 3.0;
-            attacker.vx = -attacker.facing * 12.0;
+            defender.vx = -hitDir * 3.0;
+            if (!customHitPos) {
+                attacker.vx = -hitDir * 12.0;
+            }
 
             gameFX.hitStopFrames = 7;
             gameFX.screenShake = 6;
-            spawnHitSparks(hitX, hitY, 'justGuard', attacker.facing);
+            spawnHitSparks(hitX, hitY, 'justGuard', hitDir);
             spawnDamagePopup(defender.x, defender.y - 125, 'JUST GUARD!', '#34d399', true);
 
             if (attacker.isAI) {
@@ -945,15 +1140,28 @@ window.onload = function () {
             return;
         }
 
-        // 通常ヒット処理（ダメージ適用）
+        // 通常ヒット処理（ダメージ適用＆SPゲージ増加）
         defender.hp = Math.max(0, defender.hp - data.damage);
+        if (data.spGain && data.spGain > 0) {
+            attacker.sp = Math.min(attacker.maxSp, attacker.sp + data.spGain);
+        }
+
         defender.flashTimer = 8;
         defender.state = 'hitstun';
         defender.attackType = null;
-        defender.hitstunTimer = hitbox.type === 'heavyKick' ? 24 : (data.isLow ? 19 : 15);
-        defender.vx = attacker.facing * data.pushback;
 
-        // 弱パンチ（punch）や強烈キックの浮かせ効果
+        // 必殺技の2秒気絶（120F）か通常のヒット硬直か判定
+        if (data.stunFrames && data.stunFrames > 0) {
+            defender.isStunned = true;
+            defender.hitstunTimer = data.stunFrames;
+            spawnDamagePopup(defender.x, defender.y - 148, 'STUNNED! (2s)', '#facc15', true);
+        } else {
+            defender.isStunned = false;
+            defender.hitstunTimer = hitbox.type === 'heavyKick' ? 24 : (hitbox.type === 'fireball' ? 20 : (data.isLow ? 19 : 15));
+        }
+
+        defender.vx = hitDir * data.pushback;
+
         if (data.launchVy && data.launchVy < 0) {
             defender.vy = data.launchVy;
             defender.isGrounded = false;
@@ -963,7 +1171,7 @@ window.onload = function () {
         defender.squashY = 1.15;
 
         gameFX.hitStopFrames = data.hitStop;
-        gameFX.screenShake = hitbox.type === 'heavyKick' ? 16 : (hitbox.type === 'kick' || hitbox.type === 'crouchKick' ? 11 : 4);
+        gameFX.screenShake = (hitbox.type === 'heavyKick' || hitbox.type === 'specialPunch') ? 16 : (hitbox.type === 'fireball' ? 12 : (hitbox.type === 'kick' || hitbox.type === 'crouchKick' ? 11 : 4));
 
         // 1P側のコンボ表示更新
         if (attacker.id === '1P') {
@@ -974,27 +1182,33 @@ window.onload = function () {
             comboDamageEl.textContent = gameFX.comboDamage;
             comboPanel.classList.remove('opacity-0');
         } else {
-            // AI側がヒット確認したらコンボを予約
             if (hitbox.type === 'crouchPunch' || hitbox.type === 'punch') {
                 aiBrain.comboQueue = Math.random() < 0.55 ? 'crouchKick' : 'kick';
             }
         }
 
-        const isCrit = hitbox.type === 'heavyKick' || hitbox.type === 'kick' || hitbox.type === 'crouchKick';
-        const popupColor = hitbox.type === 'heavyKick'
-            ? '#f87171'
-            : (isCrit ? '#fb923c' : '#38bdf8');
-        const label = hitbox.type === 'heavyKick' ? `${data.damage} SMASH!` : `${data.damage}`;
+        const isCrit = hitbox.type === 'specialPunch' || hitbox.type === 'heavyKick' || hitbox.type === 'kick' || hitbox.type === 'crouchKick' || hitbox.type === 'fireball';
+        const popupColor = hitbox.type === 'specialPunch'
+            ? '#facc15'
+            : (hitbox.type === 'heavyKick'
+                ? '#f87171'
+                : (hitbox.type === 'fireball' ? '#fb923c' : (isCrit ? '#fb923c' : '#38bdf8')));
+        const label = hitbox.type === 'specialPunch'
+            ? `${data.damage} STUN!`
+            : (hitbox.type === 'heavyKick'
+                ? `${data.damage} SMASH!`
+                : (hitbox.type === 'fireball' ? `${data.damage} FIRE!` : `${data.damage}`));
 
-        spawnHitSparks(hitX, hitY, hitbox.type, attacker.facing);
+        spawnHitSparks(hitX, hitY, hitbox.type, hitDir);
         spawnDamagePopup(defender.x, defender.y - 115, label, popupColor, isCrit);
         updateHudBars();
 
         // KO決着判定
         if (defender.hp <= 0 && koResetTimer === 0) {
             defender.state = 'ko';
+            defender.isStunned = false;
             defender.vy = -12;
-            defender.vx = attacker.facing * 14;
+            defender.vx = hitDir * 14;
             defender.isGrounded = false;
             gameFX.hitStopFrames = 18;
             gameFX.screenShake = 20;
@@ -1003,6 +1217,119 @@ window.onload = function () {
             koSubtitle.textContent = attacker.id === '1P' ? '1P RYUJI WINS!' : '2P KENJI (AI) WINS!';
             koBanner.classList.remove('hidden');
             koResetTimer = 150;
+        }
+    }
+
+    // 飛翔体（炎の弾）の移動と当たり判定更新
+    function updateProjectiles() {
+        for (let i = projectiles.length - 1; i >= 0; i--) {
+            const p = projectiles[i];
+            p.x += p.vx;
+            p.age++;
+            p.life--;
+
+            // 炎の軌跡パーティクルを定期生成
+            if (p.age % 2 === 0) {
+                particles.push({
+                    x: p.x - p.facing * 12 + (Math.random() - 0.5) * 8,
+                    y: p.y + (Math.random() - 0.5) * 14,
+                    vx: -p.facing * (1.2 + Math.random() * 2.0),
+                    vy: (Math.random() - 0.5) * 1.8 - 0.5,
+                    size: 4 + Math.random() * 5,
+                    alpha: 0.9,
+                    color: Math.random() < 0.5 ? '#f97316' : '#ef4444',
+                    life: 14 + Math.random() * 8
+                });
+            }
+
+            // 弾同士の相殺判定
+            let canceledOut = false;
+            for (let j = i - 1; j >= 0; j--) {
+                const other = projectiles[j];
+                if (p.ownerId !== other.ownerId && Math.hypot(p.x - other.x, p.y - other.y) < p.radius + other.radius) {
+                    const midX = (p.x + other.x) * 0.5;
+                    const midY = (p.y + other.y) * 0.5;
+                    spawnHitSparks(midX, midY, 'fireball', p.facing);
+                    projectiles.splice(i, 1);
+                    projectiles.splice(j, 1);
+                    i--;
+                    canceledOut = true;
+                    break;
+                }
+            }
+            if (canceledOut) continue;
+
+            // 対象との当たり判定
+            if (gameMode === 'ai') {
+                const attacker = p.ownerId === '1P' ? player : enemyAI;
+                const defender = p.ownerId === '1P' ? enemyAI : player;
+
+                if (defender && defender.state !== 'ko') {
+                    const oppH = defender.isCrouching ? 76 : 122;
+                    const oppLeft = defender.x - defender.width / 2;
+                    const oppRight = defender.x + defender.width / 2;
+                    const oppTop = defender.y - oppH;
+                    const oppBottom = defender.y;
+
+                    const closestX = Math.max(oppLeft, Math.min(p.x, oppRight));
+                    const closestY = Math.max(oppTop, Math.min(p.y, oppBottom));
+                    const dist = Math.hypot(p.x - closestX, p.y - closestY);
+
+                    if (dist <= p.radius) {
+                        resolveFighterHit(
+                            attacker,
+                            defender,
+                            { type: 'fireball', data: ATTACK_DATA.fireball },
+                            { x: closestX, y: closestY, dir: p.facing }
+                        );
+                        projectiles.splice(i, 1);
+                        continue;
+                    }
+                }
+            } else if (gameMode === 'sandbag' && p.ownerId === '1P') {
+                const bobX = sandbag.x + Math.sin(sandbag.angle) * sandbag.ropeLength;
+                const bobY = sandbag.anchorY + Math.cos(sandbag.angle) * sandbag.ropeLength;
+                const bagLeft = bobX - sandbag.width / 2;
+                const bagRight = bobX + sandbag.width / 2;
+                const bagTop = bobY;
+                const bagBottom = bobY + sandbag.height;
+
+                const closestX = Math.max(bagLeft, Math.min(p.x, bagRight));
+                const closestY = Math.max(bagTop, Math.min(p.y, bagBottom));
+                const dist = Math.hypot(p.x - closestX, p.y - closestY);
+
+                if (dist <= p.radius) {
+                    const data = ATTACK_DATA.fireball;
+                    if (data.spGain && data.spGain > 0) {
+                        player.sp = Math.min(player.maxSp, player.sp + data.spGain);
+                        updateHudBars();
+                    }
+                    sandbag.angularVelocity += p.facing * data.swingForce;
+                    sandbag.hitFlashTimer = 8;
+                    sandbag.squashX = 0.78;
+                    sandbag.squashY = 1.14;
+
+                    gameFX.hitStopFrames = data.hitStop;
+                    gameFX.screenShake = 11;
+                    gameFX.comboCount += 1;
+                    gameFX.comboDamage += data.damage;
+                    gameFX.comboResetTimer = 95;
+
+                    comboCountEl.textContent = gameFX.comboCount;
+                    comboDamageEl.textContent = gameFX.comboDamage;
+                    comboPanel.classList.remove('opacity-0');
+
+                    spawnHitSparks(closestX, closestY, 'fireball', p.facing);
+                    spawnDamagePopup(bobX, closestY - 24, `${data.damage} FIRE!`, '#fb923c', true);
+                    projectiles.splice(i, 1);
+                    continue;
+                }
+            }
+
+            // ステージ端または寿命で消去
+            if (p.life <= 0 || p.x < STAGE.leftWall - 40 || p.x > STAGE.rightWall + 40) {
+                projectiles.splice(i, 1);
+            }
         }
     }
 
@@ -1021,6 +1348,12 @@ window.onload = function () {
             enemyAI.facing = dirToPlayer;
         }
 
+        // AIもSP満タンで近距離なら必殺技（1F気絶パンチ）を狙う
+        if (enemyAI.sp >= enemyAI.maxSp && dist < 115 && enemyAI.isGrounded && enemyAI.state !== 'attack' && Math.random() < 0.18) {
+            startFighterAttack(enemyAI, 'specialPunch');
+            return { left: false, right: false, up: false, down: false };
+        }
+
         // 1. ヒット確認からの自動コンボ追撃
         if (aiBrain.comboQueue && enemyAI.state === 'attack' && enemyAI.attackHitRegistered) {
             const nextMove = aiBrain.comboQueue;
@@ -1034,14 +1367,23 @@ window.onload = function () {
             }
         }
 
-        // 2. プレイヤーの攻撃に対するリアクション（やや緩めのジャストガード狙い）
-        if (player.state === 'attack' && dist < 175) {
+        // 2. 飛んでくる炎の弾へのリアクション（ジャンプで飛び越すかジャストガード狙い）
+        const incomingFire = projectiles.find(p => p.ownerId === '1P' && Math.abs(p.x - enemyAI.x) < 120);
+        if (incomingFire && enemyAI.state !== 'attack') {
+            if (enemyAI.isGrounded && Math.random() < 0.14) {
+                return { left: false, right: false, up: true, down: false };
+            }
+            if (Math.abs(incomingFire.x - enemyAI.x) < 55 && enemyAI.justGuardCooldown === 0 && Math.random() < 0.35) {
+                triggerJustGuard(enemyAI);
+            }
+        }
+
+        // 3. プレイヤーの近接攻撃に対するリアクション
+        if (player.state === 'attack' && player.attackType !== 'fireball' && dist < 175) {
             const pData = ATTACK_DATA[player.attackType];
-            // プレイヤーの攻撃が発生直前〜発生中のタイミングで1回だけジャストガード判定を行う
-            if (player.attackTimer >= Math.max(1, pData.startup - 2) && player.attackTimer <= pData.startup + 2) {
+            if (player.attackTimer >= Math.max(1, pData.startup - 6) && player.attackTimer <= pData.startup + 2) {
                 if (!aiBrain.justGuardAttempted) {
                     aiBrain.justGuardAttempted = true;
-                    // ジャストガード成功率はやや緩め（約36%）
                     if (Math.random() < 0.36 && enemyAI.justGuardCooldown === 0) {
                         triggerJustGuard(enemyAI);
                     }
@@ -1051,7 +1393,7 @@ window.onload = function () {
             aiBrain.justGuardAttempted = false;
         }
 
-        // 3. 対空迎撃：プレイヤーが前方へジャンプしてきたらハイキックで迎撃
+        // 4. 対空迎撃：プレイヤーが前方へジャンプしてきたらハイキックで迎撃
         if (!player.isGrounded && player.vy > -6 && dist < 135 && enemyAI.isGrounded && enemyAI.state !== 'attack') {
             if (Math.random() < 0.22) {
                 enemyAI.isCrouching = false;
@@ -1060,7 +1402,7 @@ window.onload = function () {
             }
         }
 
-        // 4. 差し返し（ウィフパニッシュ）：プレイヤーが空振り硬直中なら踏み込みキック
+        // 5. 差し返し（ウィフパニッシュ）
         if (player.state === 'attack' && !player.attackHitRegistered && dist < 165 && enemyAI.isGrounded) {
             const pData = ATTACK_DATA[player.attackType];
             if (player.attackTimer > pData.startup + pData.active && Math.random() < 0.25) {
@@ -1070,7 +1412,7 @@ window.onload = function () {
             }
         }
 
-        // 5. 立ち回り方針の定期更新
+        // 6. 立ち回り方針の定期更新
         aiBrain.intentTimer--;
         if (aiBrain.intentTimer <= 0) {
             const r = Math.random();
@@ -1084,7 +1426,6 @@ window.onload = function () {
                 else aiBrain.currentIntent = 'retreat';
                 aiBrain.intentTimer = 14 + Math.floor(Math.random() * 12);
             } else {
-                // 近距離戦：ラッシュ・下段・シミー（後ろ下がり誘い）
                 if (r < 0.55) aiBrain.currentIntent = 'pressure';
                 else if (r < 0.80) aiBrain.currentIntent = 'shimmy';
                 else aiBrain.currentIntent = 'retreat';
@@ -1098,11 +1439,16 @@ window.onload = function () {
         let wantCrouch = false;
 
         if (enemyAI.state !== 'attack') {
+            // 遠距離時に時々AIも炎の弾で牽制
+            if (dist > 260 && enemyAI.isGrounded && enemyAI.fireballCooldown === 0 && Math.random() < 0.03) {
+                startFighterAttack(enemyAI, 'fireball');
+                return { left: false, right: false, up: false, down: false };
+            }
+
             if (aiBrain.currentIntent === 'approach') {
                 if (dirToPlayer === 1) moveRight = true;
                 else moveLeft = true;
 
-                // 射程に入ったら即座に牽制攻撃
                 if (dist < 132 && Math.random() < 0.24) {
                     const atkRoll = Math.random();
                     if (atkRoll < 0.45) {
@@ -1134,7 +1480,6 @@ window.onload = function () {
                     }
                 }
             } else if (aiBrain.currentIntent === 'shimmy') {
-                // 間合いを微調整して相手の空振りを誘う
                 if (dist < 135) {
                     if (dirToPlayer === 1) moveLeft = true;
                     else moveRight = true;
@@ -1154,7 +1499,6 @@ window.onload = function () {
                 }
             }
 
-            // 空中飛び込み攻撃
             if (!enemyAI.isGrounded && enemyAI.vy > -3 && dist < 130 && Math.random() < 0.28) {
                 startFighterAttack(enemyAI, Math.random() < 0.65 ? 'kick' : 'punch');
             }
@@ -1165,19 +1509,19 @@ window.onload = function () {
 
     // ファイター1体分の物理＆フレーム更新処理
     function updateSingleFighter(fighter, input, opponent) {
-        // ジャストガードタイマー＆クールダウン更新
         if (fighter.justGuardTimer > 0) fighter.justGuardTimer--;
         if (fighter.justGuardCooldown > 0) fighter.justGuardCooldown--;
         if (fighter.justGuardSuccessAnim > 0) fighter.justGuardSuccessAnim--;
-
+        if (fighter.fireballCooldown > 0) fighter.fireballCooldown--;
         if (fighter.flashTimer > 0) fighter.flashTimer--;
 
-        // ヒット硬直中
+        // ヒット硬直＆気絶中
         if (fighter.state === 'hitstun') {
             fighter.hitstunTimer--;
             fighter.vx *= 0.84;
             if (fighter.hitstunTimer <= 0 && fighter.isGrounded) {
                 fighter.state = 'idle';
+                fighter.isStunned = false;
             }
         }
         // 攻撃アクション進行
@@ -1187,64 +1531,74 @@ window.onload = function () {
             const totalFrames = data.startup + data.active + data.recovery;
             fighter.vx *= 0.80;
 
-            // 当たり判定の発生とヒットチェック
-            const hitbox = getAttackHitbox(fighter);
-            if (hitbox && !fighter.attackHitRegistered) {
-                if (opponent && opponent.state !== 'ko') {
-                    // 相手ファイターとの矩形交差判定
-                    const oppH = opponent.isCrouching ? 76 : 122;
-                    const oppX = opponent.x - opponent.width / 2;
-                    const oppY = opponent.y - oppH;
-                    const hit =
-                        hitbox.x < oppX + opponent.width &&
-                        hitbox.x + hitbox.w > oppX &&
-                        hitbox.y < oppY + oppH &&
-                        hitbox.y + hitbox.h > oppY;
+            // 炎の弾（fireball）：前隙（startup）が終わった瞬間に発射
+            if (fighter.attackType === 'fireball') {
+                if (fighter.attackTimer === data.startup && !fighter.fireballSpawned) {
+                    fighter.fireballSpawned = true;
+                    spawnFireball(fighter);
+                }
+            } else {
+                // 近接攻撃の当たり判定発生とヒットチェック
+                const hitbox = getAttackHitbox(fighter);
+                if (hitbox && !fighter.attackHitRegistered) {
+                    if (opponent && opponent.state !== 'ko') {
+                        const oppH = opponent.isCrouching ? 76 : 122;
+                        const oppX = opponent.x - opponent.width / 2;
+                        const oppY = opponent.y - oppH;
+                        const hit =
+                            hitbox.x < oppX + opponent.width &&
+                            hitbox.x + hitbox.w > oppX &&
+                            hitbox.y < oppY + oppH &&
+                            hitbox.y + hitbox.h > oppY;
 
-                    if (hit) {
-                        fighter.attackHitRegistered = true;
-                        resolveFighterHit(fighter, opponent, hitbox);
-                    }
-                } else if (gameMode === 'sandbag' && fighter.id === '1P') {
-                    // サンドバッグとの交差判定
-                    const bobX = sandbag.x + Math.sin(sandbag.angle) * sandbag.ropeLength;
-                    const bobY = sandbag.anchorY + Math.cos(sandbag.angle) * sandbag.ropeLength;
-                    const bagTop = bobY;
-                    const bagBottom = bobY + sandbag.height;
-                    const bagLeft = bobX - sandbag.width / 2;
-                    const bagRight = bobX + sandbag.width / 2;
+                        if (hit) {
+                            fighter.attackHitRegistered = true;
+                            resolveFighterHit(fighter, opponent, hitbox);
+                        }
+                    } else if (gameMode === 'sandbag' && fighter.id === '1P') {
+                        const bobX = sandbag.x + Math.sin(sandbag.angle) * sandbag.ropeLength;
+                        const bobY = sandbag.anchorY + Math.cos(sandbag.angle) * sandbag.ropeLength;
+                        const bagTop = bobY;
+                        const bagBottom = bobY + sandbag.height;
+                        const bagLeft = bobX - sandbag.width / 2;
+                        const bagRight = bobX + sandbag.width / 2;
 
-                    const hit =
-                        hitbox.x < bagRight &&
-                        hitbox.x + hitbox.w > bagLeft &&
-                        hitbox.y < bagBottom &&
-                        hitbox.y + hitbox.h > bagTop;
+                        const hit =
+                            hitbox.x < bagRight &&
+                            hitbox.x + hitbox.w > bagLeft &&
+                            hitbox.y < bagBottom &&
+                            hitbox.y + hitbox.h > bagTop;
 
-                    if (hit) {
-                        fighter.attackHitRegistered = true;
-                        sandbag.angularVelocity += fighter.facing * data.swingForce;
-                        sandbag.hitFlashTimer = 8;
-                        sandbag.squashX = 0.78;
-                        sandbag.squashY = 1.14;
+                        if (hit) {
+                            fighter.attackHitRegistered = true;
+                            if (data.spGain && data.spGain > 0) {
+                                fighter.sp = Math.min(fighter.maxSp, fighter.sp + data.spGain);
+                                updateHudBars();
+                            }
+                            sandbag.angularVelocity += fighter.facing * data.swingForce;
+                            sandbag.hitFlashTimer = 8;
+                            sandbag.squashX = 0.78;
+                            sandbag.squashY = 1.14;
 
-                        gameFX.hitStopFrames = data.hitStop;
-                        gameFX.screenShake = hitbox.type === 'heavyKick' ? 15 : (hitbox.type === 'kick' || hitbox.type === 'crouchKick' ? 10 : 4);
-                        gameFX.comboCount += 1;
-                        gameFX.comboDamage += data.damage;
-                        gameFX.comboResetTimer = 95;
+                            gameFX.hitStopFrames = data.hitStop;
+                            gameFX.screenShake = (hitbox.type === 'heavyKick' || hitbox.type === 'specialPunch') ? 15 : (hitbox.type === 'kick' || hitbox.type === 'crouchKick' ? 10 : 4);
+                            gameFX.comboCount += 1;
+                            gameFX.comboDamage += data.damage;
+                            gameFX.comboResetTimer = 95;
 
-                        comboCountEl.textContent = gameFX.comboCount;
-                        comboDamageEl.textContent = gameFX.comboDamage;
-                        comboPanel.classList.remove('opacity-0');
+                            comboCountEl.textContent = gameFX.comboCount;
+                            comboDamageEl.textContent = gameFX.comboDamage;
+                            comboPanel.classList.remove('opacity-0');
 
-                        const hitX = Math.max(bagLeft + 10, Math.min(bagRight - 10, fighter.x + fighter.facing * (data.reachX * 0.65)));
-                        const hitY = Math.max(bagTop + 15, Math.min(bagBottom - 15, fighter.y + data.offsetY));
-                        const isCrit = hitbox.type === 'heavyKick' || hitbox.type === 'kick' || hitbox.type === 'crouchKick';
-                        const popupColor = hitbox.type === 'heavyKick' ? '#f87171' : (isCrit ? '#fb923c' : '#38bdf8');
-                        const label = hitbox.type === 'heavyKick' ? `${data.damage} SMASH!` : `${data.damage}`;
+                            const hitX = Math.max(bagLeft + 10, Math.min(bagRight - 10, fighter.x + fighter.facing * (data.reachX * 0.65)));
+                            const hitY = Math.max(bagTop + 15, Math.min(bagBottom - 15, fighter.y + data.offsetY));
+                            const isCrit = hitbox.type === 'specialPunch' || hitbox.type === 'heavyKick' || hitbox.type === 'kick' || hitbox.type === 'crouchKick';
+                            const popupColor = hitbox.type === 'specialPunch' ? '#facc15' : (hitbox.type === 'heavyKick' ? '#f87171' : (isCrit ? '#fb923c' : '#38bdf8'));
+                            const label = hitbox.type === 'specialPunch' ? `${data.damage} STUN!` : (hitbox.type === 'heavyKick' ? `${data.damage} SMASH!` : `${data.damage}`);
 
-                        spawnHitSparks(hitX, hitY, hitbox.type, fighter.facing);
-                        spawnDamagePopup(bobX, hitY - 24, label, popupColor, isCrit);
+                            spawnHitSparks(hitX, hitY, hitbox.type, fighter.facing);
+                            spawnDamagePopup(bobX, hitY - 24, label, popupColor, isCrit);
+                        }
                     }
                 }
             }
@@ -1253,6 +1607,7 @@ window.onload = function () {
             if (fighter.attackTimer >= totalFrames) {
                 fighter.attackType = null;
                 fighter.attackTimer = 0;
+                fighter.fireballSpawned = false;
                 if (fighter.isGrounded) {
                     fighter.isCrouching = input.down;
                     fighter.state = fighter.isCrouching ? 'crouch' : 'idle';
@@ -1364,7 +1719,6 @@ window.onload = function () {
 
     // メインゲームロジック更新
     function update() {
-        // KO後の自動リセットカウントダウン
         if (koResetTimer > 0) {
             koResetTimer--;
             if (koResetTimer <= 0) {
@@ -1372,7 +1726,6 @@ window.onload = function () {
             }
         }
 
-        // コンボ表示の自動フェードアウト
         if (gameFX.comboResetTimer > 0) {
             gameFX.comboResetTimer--;
             if (gameFX.comboResetTimer === 0) {
@@ -1382,20 +1735,17 @@ window.onload = function () {
             }
         }
 
-        // 画面揺れ減衰
         if (gameFX.screenShake > 0) {
             gameFX.screenShake *= 0.80;
             if (gameFX.screenShake < 0.3) gameFX.screenShake = 0;
         }
 
-        // ヒットストップ中の停止
         if (gameFX.hitStopFrames > 0) {
             gameFX.hitStopFrames--;
             updateEffectsOnly();
             return;
         }
 
-        // 1P入力まとめ
         const p1Input = koResetTimer > 0
             ? { left: false, right: false, up: false, down: false }
             : {
@@ -1413,7 +1763,6 @@ window.onload = function () {
         } else {
             updateSingleFighter(player, p1Input, null);
 
-            // サンドバッグ物理振り子シミュレーション
             const gravityTorque = -0.015 * Math.sin(sandbag.angle);
             sandbag.angularVelocity += gravityTorque;
             sandbag.angularVelocity *= 0.962;
@@ -1422,6 +1771,9 @@ window.onload = function () {
             sandbag.squashX += (1 - sandbag.squashX) * 0.2;
             sandbag.squashY += (1 - sandbag.squashY) * 0.2;
         }
+
+        // 炎の弾の更新
+        updateProjectiles();
 
         // エフェクト更新
         updateEffectsOnly();
@@ -1456,33 +1808,28 @@ window.onload = function () {
         }
     }
 
-    // カメラ位置とズーム計算（画面端へ行くと一定倍率までカメラが引く）
     function updateCamera() {
         const targetEntityX = gameMode === 'ai' ? enemyAI.x : sandbag.x;
         const midX = (player.x + targetEntityX) * 0.5;
         const spreadDist = Math.abs(player.x - targetEntityX);
 
-        // 1Pまたは2Pのどちらか一方がステージ端（edgeZoomStart以降）に近づくほどズームアウト
         const maxAbsX = Math.max(Math.abs(player.x), Math.abs(targetEntityX));
         const edgeRatio = Math.max(0, Math.min(1, (maxAbsX - STAGE.edgeZoomStart) / (STAGE.rightWall - STAGE.edgeZoomStart)));
 
-        // お互いの距離が離れている場合も自然にズームアウト
         const distZoomRatio = Math.max(0, Math.min(1, (spreadDist - 320) / 900));
         const combinedZoomOut = Math.max(edgeRatio, distZoomRatio * 0.85);
 
         camera.targetZoom = STAGE.maxZoom - (STAGE.maxZoom - STAGE.minZoom) * combinedZoomOut;
         camera.zoom += (camera.targetZoom - camera.zoom) * 0.09;
 
-        // 画面端に行きすぎてもステージ外の虚無が映りすぎないようクランプ
         const halfViewW = (window.innerWidth * 0.5) / camera.zoom;
         const maxCamX = Math.max(0, STAGE.rightWall + 140 - halfViewW);
         camera.targetX = Math.max(-maxCamX, Math.min(maxCamX, midX));
-        camera.targetY = -140 + Math.min(0, player.y * 0.25);
+        camera.targetY = -70 + Math.min(0, player.y * 0.25);
 
         camera.x += (camera.targetX - camera.x) * 0.12;
         camera.y += (camera.targetY - camera.y) * 0.12;
 
-        // HUDインジケーター更新
         zoomDisplay.textContent = `ZOOM: ${camera.zoom.toFixed(2)}x`;
         posDisplay.textContent = `POS X: ${Math.round(player.x)}`;
     }
@@ -1491,7 +1838,6 @@ window.onload = function () {
     // 描画処理（Canvas 2D）
     // ==========================================
     function drawBackground(w, h) {
-        // 空〜道場奥壁のグラデーション
         const bgGrad = ctx.createLinearGradient(0, -850, 0, STAGE.groundY);
         bgGrad.addColorStop(0, '#090d16');
         bgGrad.addColorStop(0.55, '#162033');
@@ -1499,7 +1845,6 @@ window.onload = function () {
         ctx.fillStyle = bgGrad;
         ctx.fillRect(-2000, -1000, 4000, 1200);
 
-        // 奥の月・ライト演出
         const moonGrad = ctx.createRadialGradient(0, -340, 20, 0, -340, 320);
         moonGrad.addColorStop(0, 'rgba(251, 191, 36, 0.18)');
         moonGrad.addColorStop(0.5, 'rgba(56, 189, 248, 0.06)');
@@ -1509,7 +1854,6 @@ window.onload = function () {
         ctx.arc(0, -340, 320, 0, Math.PI * 2);
         ctx.fill();
 
-        // 背景グリッド（100px間隔）
         ctx.strokeStyle = 'rgba(148, 163, 184, 0.06)';
         ctx.lineWidth = 1;
         for (let gx = -1600; gx <= 1600; gx += 100) {
@@ -1525,16 +1869,13 @@ window.onload = function () {
             ctx.stroke();
         }
 
-        // 400pxごとの道場柱＆距離マーカー
         for (let px = -1200; px <= 1200; px += 400) {
-            // 柱
             ctx.fillStyle = 'rgba(15, 23, 42, 0.65)';
             ctx.fillRect(px - 22, -620, 44, 620);
             ctx.strokeStyle = 'rgba(71, 85, 105, 0.35)';
             ctx.lineWidth = 2;
             ctx.strokeRect(px - 22, -620, 44, 620);
 
-            // 距離プレート
             ctx.fillStyle = 'rgba(30, 41, 59, 0.9)';
             ctx.fillRect(px - 28, -260, 56, 22);
             ctx.fillStyle = '#64748b';
@@ -1543,7 +1884,6 @@ window.onload = function () {
             ctx.fillText(`${px}`, px, -245);
         }
 
-        // 左右のステージ限界壁（STAGE BOUNDARY）
         [STAGE.leftWall, STAGE.rightWall].forEach((wallX) => {
             const isLeft = wallX < 0;
             const wallGrad = ctx.createLinearGradient(wallX - 40, 0, wallX + 40, 0);
@@ -1553,7 +1893,6 @@ window.onload = function () {
             ctx.fillStyle = wallGrad;
             ctx.fillRect(wallX - 40, -650, 80, 650);
 
-            // 境界ライン
             ctx.strokeStyle = '#ef4444';
             ctx.lineWidth = 3;
             ctx.setLineDash([12, 8]);
@@ -1563,7 +1902,6 @@ window.onload = function () {
             ctx.stroke();
             ctx.setLineDash([]);
 
-            // 警告ラベル
             ctx.save();
             ctx.translate(wallX + (isLeft ? 18 : -18), -320);
             ctx.rotate(isLeft ? -Math.PI / 2 : Math.PI / 2);
@@ -1576,7 +1914,6 @@ window.onload = function () {
     }
 
     function drawGround() {
-        // 地面メインベース
         const groundGrad = ctx.createLinearGradient(0, STAGE.groundY, 0, STAGE.groundY + 360);
         groundGrad.addColorStop(0, '#334155');
         groundGrad.addColorStop(0.12, '#1e293b');
@@ -1584,14 +1921,12 @@ window.onload = function () {
         ctx.fillStyle = groundGrad;
         ctx.fillRect(-2000, STAGE.groundY, 4000, 420);
 
-        // 地面トップの発光エッジライン
         ctx.fillStyle = '#f59e0b';
         ctx.fillRect(-1220, STAGE.groundY, 2440, 4);
 
         ctx.fillStyle = '#475569';
         ctx.fillRect(-2000, STAGE.groundY + 4, 4000, 3);
 
-        // 畳・床タイルの斜めパースライン
         ctx.strokeStyle = 'rgba(15, 23, 42, 0.55)';
         ctx.lineWidth = 2;
         for (let tx = -1400; tx <= 1400; tx += 80) {
@@ -1615,7 +1950,7 @@ window.onload = function () {
         ctx.ellipse(0, 2, 34 * shadowScale, 8 * shadowScale, 0, 0, Math.PI * 2);
         ctx.fill();
 
-        // ジャストガード構え（4F受付中）または成功時のエメラルドオーラ
+        // ジャストガード構え（10F受付中）または成功時のエメラルドオーラ
         if (fighter.justGuardTimer > 0 || fighter.justGuardSuccessAnim > 0) {
             const isSuccess = fighter.justGuardSuccessAnim > 0;
             const radius = isSuccess ? 78 + (18 - fighter.justGuardSuccessAnim) * 2 : 66;
@@ -1633,26 +1968,27 @@ window.onload = function () {
         // 向きとストレッチ＆スクワッシュ適用
         ctx.scale(fighter.facing * fighter.squashX, fighter.squashY);
 
-        // 被弾フラッシュ時の色味
         const isFlashing = fighter.flashTimer > 0 && fighter.flashTimer % 2 === 0;
         const giColor = isFlashing ? '#ffffff' : pal.giMain;
         const shadeColor = isFlashing ? '#fca5a5' : pal.giShade;
 
-        // しゃがみ・歩行・攻撃に応じたポーズ計算
         const isCrouch = fighter.isCrouching;
         const walkCycle = fighter.state === 'walk' ? Math.sin(fighter.animTimer * 0.35) : 0;
         const idleBob = fighter.state === 'idle' ? Math.sin(fighter.animTimer * 0.1) * 2 : 0;
+        const isFireball = fighter.state === 'attack' && fighter.attackType === 'fireball';
+        const isFireCharging = isFireball && fighter.attackTimer < ATTACK_DATA.fireball.startup;
 
         let torsoY = isCrouch ? -42 : -66 + idleBob;
         let torsoTilt = fighter.state === 'walk' ? 0.14 : (isCrouch ? 0.22 : 0.04);
 
         if (fighter.state === 'hitstun') {
-            torsoTilt = -0.28;
+            torsoTilt = fighter.isStunned ? Math.sin(fighter.animTimer * 0.4) * 0.22 - 0.15 : -0.28;
         } else if (fighter.state === 'ko') {
             ctx.rotate(-Math.PI / 2.2);
             torsoY = -20;
         } else if (fighter.state === 'attack') {
-            if (fighter.attackType === 'punch' || fighter.attackType === 'crouchPunch') torsoTilt = 0.28;
+            if (isFireball) torsoTilt = isFireCharging ? -0.18 : 0.24;
+            if (fighter.attackType === 'punch' || fighter.attackType === 'crouchPunch' || fighter.attackType === 'specialPunch') torsoTilt = 0.28;
             if (fighter.attackType === 'kick') torsoTilt = -0.18;
             if (fighter.attackType === 'heavyKick') torsoTilt = -0.32;
             if (fighter.attackType === 'crouchKick') torsoTilt = -0.24;
@@ -1660,11 +1996,20 @@ window.onload = function () {
 
         // 奥側の腕
         ctx.fillStyle = '#eab308';
-        ctx.fillRect(6, torsoY - 24, 14, 24);
-        ctx.fillStyle = pal.gloves;
-        ctx.beginPath();
-        ctx.arc(14, torsoY - 2, 8, 0, Math.PI * 2);
-        ctx.fill();
+        if (isFireball) {
+            const handReach = isFireCharging ? 20 : 48;
+            ctx.fillRect(6, torsoY - 22, handReach, 12);
+            ctx.fillStyle = pal.gloves;
+            ctx.beginPath();
+            ctx.arc(6 + handReach, torsoY - 16, 9, 0, Math.PI * 2);
+            ctx.fill();
+        } else {
+            ctx.fillRect(6, torsoY - 24, 14, 24);
+            ctx.fillStyle = pal.gloves;
+            ctx.beginPath();
+            ctx.arc(14, torsoY - 2, 8, 0, Math.PI * 2);
+            ctx.fill();
+        }
 
         // 奥側の足
         ctx.save();
@@ -1691,7 +2036,6 @@ window.onload = function () {
         // 黒帯・金帯
         ctx.fillStyle = pal.belt;
         ctx.fillRect(-21, 8, 42, 9);
-        // 帯の垂れ（揺れアニメ）
         const beltSwing = Math.sin(fighter.animTimer * 0.25) * 4 - fighter.vx * 0.8;
         ctx.beginPath();
         ctx.moveTo(-12, 16);
@@ -1706,16 +2050,13 @@ window.onload = function () {
         ctx.arc(2, -48, 16, 0, Math.PI * 2);
         ctx.fill();
 
-        // 髪
         ctx.fillStyle = '#0f172a';
         ctx.beginPath();
         ctx.arc(0, -52, 16, Math.PI, Math.PI * 2.05);
         ctx.fill();
 
-        // ハチマキ
         ctx.fillStyle = pal.bandana;
         ctx.fillRect(-15, -55, 33, 6);
-        // ハチマキのなびき
         const bandWave = Math.sin(fighter.animTimer * 0.3) * 5;
         ctx.fillStyle = pal.bandanaDark;
         ctx.beginPath();
@@ -1725,12 +2066,11 @@ window.onload = function () {
         ctx.closePath();
         ctx.fill();
 
-        // 目（鋭い目つき）
         ctx.fillStyle = '#0f172a';
         ctx.fillRect(9, -48, 5, 3);
         ctx.restore();
 
-        // 手前側の足（キック攻撃時は大きく蹴り出す）
+        // 手前側の足
         ctx.save();
         if (fighter.state === 'attack' && (fighter.attackType === 'kick' || fighter.attackType === 'heavyKick' || fighter.attackType === 'crouchKick')) {
             const isHeavy = fighter.attackType === 'heavyKick';
@@ -1742,11 +2082,9 @@ window.onload = function () {
             ctx.rotate(kickAngle);
             ctx.fillStyle = giColor;
             ctx.fillRect(-8, 0, 17, kickLen);
-            // 足首＆蹴りオーラ
             ctx.fillStyle = '#f59e0b';
             ctx.fillRect(-8, kickLen - 6, 22, 10);
 
-            // 蹴り軌跡エフェクト
             ctx.strokeStyle = isHeavy ? 'rgba(239, 68, 68, 0.9)' : 'rgba(251, 146, 60, 0.85)';
             ctx.lineWidth = isHeavy ? 8 : 5;
             ctx.beginPath();
@@ -1762,21 +2100,52 @@ window.onload = function () {
         }
         ctx.restore();
 
-        // 手前側の腕（パンチ攻撃時は真っ直ぐ突き出す）
+        // 手前側の腕（炎の弾構え・発射時は両手を突き出し手元に炎チャージ表示）
         ctx.save();
-        if (fighter.state === 'attack' && (fighter.attackType === 'punch' || fighter.attackType === 'crouchPunch')) {
+        if (isFireball) {
+            const handReach = isFireCharging ? 24 : 54;
+            const handY = torsoY - 10;
+            ctx.fillStyle = giColor;
+            ctx.fillRect(4, handY - 7, 18, 14);
+            ctx.fillStyle = isFlashing ? '#ffffff' : '#fcd34d';
+            ctx.fillRect(20, handY - 6, handReach - 16, 12);
+            ctx.fillStyle = pal.gloves;
+            ctx.beginPath();
+            ctx.arc(handReach + 4, handY, 10, 0, Math.PI * 2);
+            ctx.fill();
+
+            // 前隙中の炎エネルギー溜め演出
+            if (isFireCharging) {
+                const chargeRatio = fighter.attackTimer / ATTACK_DATA.fireball.startup;
+                const orbRadius = 6 + chargeRatio * 16;
+                const orbX = handReach + 16;
+
+                ctx.fillStyle = 'rgba(239, 68, 68, 0.45)';
+                ctx.beginPath();
+                ctx.arc(orbX, handY, orbRadius * 1.45, 0, Math.PI * 2);
+                ctx.fill();
+
+                ctx.fillStyle = '#f97316';
+                ctx.beginPath();
+                ctx.arc(orbX, handY, orbRadius, 0, Math.PI * 2);
+                ctx.fill();
+
+                ctx.fillStyle = '#fef08a';
+                ctx.beginPath();
+                ctx.arc(orbX, handY, orbRadius * 0.5, 0, Math.PI * 2);
+                ctx.fill();
+            }
+        } else if (fighter.state === 'attack' && (fighter.attackType === 'punch' || fighter.attackType === 'crouchPunch'|| fighter.attackType === 'specialPunch')) {
             const punchY = fighter.attackType === 'crouchPunch' ? -44 : torsoY - 18;
             ctx.fillStyle = giColor;
             ctx.fillRect(4, punchY - 7, 22, 14);
             ctx.fillStyle = isFlashing ? '#ffffff' : '#fcd34d';
             ctx.fillRect(24, punchY - 6, 36, 12);
-            // グローブ
             ctx.fillStyle = pal.gloves;
             ctx.beginPath();
             ctx.arc(62, punchY, 11, 0, Math.PI * 2);
             ctx.fill();
 
-            // パンチの風切り線
             ctx.strokeStyle = pal.aura;
             ctx.lineWidth = 4;
             ctx.beginPath();
@@ -1798,19 +2167,66 @@ window.onload = function () {
         ctx.restore();
     }
 
+    // 炎の弾（飛翔体）描画
+    function drawProjectiles() {
+        for (const p of projectiles) {
+            ctx.save();
+            ctx.translate(p.x, p.y);
+            const pulse = 1 + Math.sin(p.age * 0.55) * 0.12;
+            const r = p.radius * pulse;
+
+            // 外周の炎オーラグロー
+            const glowGrad = ctx.createRadialGradient(0, 0, r * 0.2, 0, 0, r * 2.1);
+            glowGrad.addColorStop(0, 'rgba(254, 240, 138, 0.9)');
+            glowGrad.addColorStop(0.45, 'rgba(249, 115, 22, 0.65)');
+            glowGrad.addColorStop(1, 'rgba(239, 68, 68, 0)');
+            ctx.fillStyle = glowGrad;
+            ctx.beginPath();
+            ctx.arc(0, 0, r * 2.1, 0, Math.PI * 2);
+            ctx.fill();
+
+            // 後ろにたなびく炎の尾（しずく型）
+            ctx.fillStyle = 'rgba(239, 68, 68, 0.85)';
+            ctx.beginPath();
+            ctx.moveTo(p.facing * r * 0.3, -r * 0.95);
+            ctx.lineTo(-p.facing * r * 2.8, 0);
+            ctx.lineTo(p.facing * r * 0.3, r * 0.95);
+            ctx.closePath();
+            ctx.fill();
+
+            // メインの赤い炎球
+            ctx.fillStyle = '#ef4444';
+            ctx.beginPath();
+            ctx.arc(0, 0, r, 0, Math.PI * 2);
+            ctx.fill();
+
+            // 中間のオレンジ炎
+            ctx.fillStyle = '#fb923c';
+            ctx.beginPath();
+            ctx.arc(p.facing * 3, 0, r * 0.72, 0, Math.PI * 2);
+            ctx.fill();
+
+            // 中心の白熱コア
+            ctx.fillStyle = '#fef9c3';
+            ctx.beginPath();
+            ctx.arc(p.facing * 5, 0, r * 0.42, 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.restore();
+        }
+    }
+
     // サンドバッグ描画
     function drawSandbag() {
         const bobX = sandbag.x + Math.sin(sandbag.angle) * sandbag.ropeLength;
         const bobY = sandbag.anchorY + Math.cos(sandbag.angle) * sandbag.ropeLength;
 
-        // 天井の鉄骨ビーム
         ctx.fillStyle = '#1e293b';
         ctx.fillRect(sandbag.x - 90, sandbag.anchorY - 22, 180, 22);
         ctx.strokeStyle = '#475569';
         ctx.lineWidth = 2;
         ctx.strokeRect(sandbag.x - 90, sandbag.anchorY - 22, 180, 22);
 
-        // 吊り下げ鎖（チェーン）
         ctx.strokeStyle = '#94a3b8';
         ctx.lineWidth = 5;
         ctx.setLineDash([8, 4]);
@@ -1820,7 +2236,6 @@ window.onload = function () {
         ctx.stroke();
         ctx.setLineDash([]);
 
-        // サンドバッグ本体
         ctx.save();
         ctx.translate(bobX, bobY);
         ctx.rotate(-sandbag.angle);
@@ -1846,7 +2261,6 @@ window.onload = function () {
         ctx.lineWidth = 2;
         ctx.stroke();
 
-        // 補強テープ＆HP ∞ ラベル
         ctx.fillStyle = '#0f172a';
         ctx.fillRect(-sandbag.width / 2, 24, sandbag.width, 16);
         ctx.fillRect(-sandbag.width / 2, sandbag.height - 40, sandbag.width, 16);
@@ -1861,7 +2275,6 @@ window.onload = function () {
 
     // パーティクル・衝撃波・ダメージポップアップ描画
     function drawEffects() {
-        // 衝撃波リング
         for (const s of shockwaves) {
             ctx.save();
             ctx.strokeStyle = s.color;
@@ -1873,7 +2286,6 @@ window.onload = function () {
             ctx.restore();
         }
 
-        // 火花・砂埃パーティクル
         for (const p of particles) {
             ctx.save();
             ctx.fillStyle = p.color;
@@ -1884,7 +2296,6 @@ window.onload = function () {
             ctx.restore();
         }
 
-        // ダメージ・ジャストガード数値ポップアップ
         for (const d of damagePopups) {
             ctx.save();
             ctx.globalAlpha = Math.max(0, d.alpha);
@@ -1909,11 +2320,9 @@ window.onload = function () {
         ctx.clearRect(0, 0, w, h);
 
         ctx.save();
-        // 画面揺れオフセット
         const shakeX = gameFX.screenShake > 0 ? (Math.random() - 0.5) * gameFX.screenShake : 0;
         const shakeY = gameFX.screenShake > 0 ? (Math.random() - 0.5) * gameFX.screenShake : 0;
 
-        // 画面中央基準のカメラ変換
         ctx.translate(w * 0.5 + shakeX, h * 0.76 + shakeY);
         ctx.scale(camera.zoom, camera.zoom);
         ctx.translate(-camera.x, -camera.y);
@@ -1928,6 +2337,7 @@ window.onload = function () {
         }
 
         drawFighter(player);
+        drawProjectiles();
         drawEffects();
 
         ctx.restore();
@@ -1946,4 +2356,3 @@ window.onload = function () {
 </script>
 </body>
 </html>
-
