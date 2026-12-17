@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>2D格闘ゲーム プロトタイプ - AI対戦実装</title>
+    <title>2D格闘ゲーム プロトタイプ - AIレベル1〜8対応</title>
     <!-- Tailwind CSSの読み込み -->
     <script src="https://cdn.tailwindcss.com"></script>
     <!-- Google Fonts -->
@@ -165,7 +165,7 @@
                     <div class="flex items-center justify-between mb-1">
                         <span id="p2-hp-text" class="text-xs font-tech text-rose-400 font-bold shrink-0 mr-2">1000 / 1000</span>
                         <div class="flex items-center gap-2 ml-auto truncate">
-                            <span id="p2-name" class="text-white font-bold tracking-wider text-xs sm:text-base drop-shadow truncate">KENJI (AI MASTER)</span>
+                            <span id="p2-name" class="text-white font-bold tracking-wider text-xs sm:text-base drop-shadow truncate">KENJI (LV.5)</span>
                             <span id="p2-badge" class="bg-purple-600 text-white text-xs font-black px-2 py-0.5 rounded shadow shrink-0">CPU</span>
                         </div>
                     </div>
@@ -196,6 +196,21 @@
                 </div>
 
                 <div class="flex items-center gap-2">
+                    <!-- CPUレベル選択（1〜8） -->
+                    <div id="ai-level-wrapper" class="pointer-events-auto bg-slate-900/90 border border-fuchsia-500/70 rounded-lg px-2.5 py-1 text-xs font-bold shadow-lg flex items-center gap-1.5">
+                        <span class="text-fuchsia-300">CPU LV</span>
+                        <select id="select-ai-level" class="bg-slate-800 text-amber-300 font-tech font-black text-xs rounded px-1.5 py-0.5 border border-slate-600 focus:outline-none focus:border-amber-400 cursor-pointer">
+                            <option value="1">1</option>
+                            <option value="2">2</option>
+                            <option value="3">3</option>
+                            <option value="4">4</option>
+                            <option value="5" selected>5</option>
+                            <option value="6">6</option>
+                            <option value="7">7</option>
+                            <option value="8">8</option>
+                        </select>
+                    </div>
+
                     <!-- 対戦モード切替（強AI対戦 / サンドバッグ） -->
                     <button id="btn-toggle-mode" class="pointer-events-auto bg-purple-900/90 hover:bg-purple-800 active:scale-95 text-purple-100 border border-purple-500/80 rounded-lg px-3 py-1.5 text-xs font-bold shadow-lg flex items-center gap-1.5 transition cursor-pointer">
                         <span>相手切替:</span>
@@ -347,6 +362,8 @@ window.onload = function () {
     const btnResetBag = document.getElementById('btn-reset-bag');
     const btnToggleMode = document.getElementById('btn-toggle-mode');
     const toggleModeText = document.getElementById('toggle-mode-text');
+    const selectAiLevel = document.getElementById('select-ai-level');
+    const aiLevelWrapper = document.getElementById('ai-level-wrapper');
 
     const p1HpBar = document.getElementById('p1-hp-bar');
     const p1HpText = document.getElementById('p1-hp-text');
@@ -361,7 +378,157 @@ window.onload = function () {
     const koTitle = document.getElementById('ko-title');
     const koSubtitle = document.getElementById('ko-subtitle');
 
-    // 対戦モード（'ai': 強AI対戦, 'sandbag': HP無限サンドバッグ）
+    // CPUレベル別ステータス定義（LV.1〜LV.8）
+    const AI_LEVEL_CONFIG = {
+        1: {
+            moveSpeed: 5.4,
+            attackCooldown: 48,
+            approachAtkChance: 0.06,
+            pressureAtkChance: 0.08,
+            airAtkChance: 0.08,
+            justGuardChance: 0.04,
+            fireballDodgeChance: 0.03,
+            fireballParryChance: 0.04,
+            fireballUseChance: 0.006,
+            comboChance: 0.12,
+            antiAirChance: 0.02,
+            whiffPunishChance: 0.02,
+            specialChance: 0.04,
+            intentMin: 28,
+            intentVar: 20,
+            title: 'ROOKIE'
+        },
+        2: {
+            moveSpeed: 6.1,
+            attackCooldown: 38,
+            approachAtkChance: 0.09,
+            pressureAtkChance: 0.12,
+            airAtkChance: 0.12,
+            justGuardChance: 0.09,
+            fireballDodgeChance: 0.06,
+            fireballParryChance: 0.08,
+            fireballUseChance: 0.010,
+            comboChance: 0.22,
+            antiAirChance: 0.05,
+            whiffPunishChance: 0.05,
+            specialChance: 0.07,
+            intentMin: 24,
+            intentVar: 18,
+            title: 'BEGINNER'
+        },
+        3: {
+            moveSpeed: 6.8,
+            attackCooldown: 30,
+            approachAtkChance: 0.13,
+            pressureAtkChance: 0.16,
+            airAtkChance: 0.16,
+            justGuardChance: 0.16,
+            fireballDodgeChance: 0.09,
+            fireballParryChance: 0.14,
+            fireballUseChance: 0.014,
+            comboChance: 0.34,
+            antiAirChance: 0.09,
+            whiffPunishChance: 0.10,
+            specialChance: 0.11,
+            intentMin: 20,
+            intentVar: 16,
+            title: 'CASUAL'
+        },
+        4: {
+            moveSpeed: 7.5,
+            attackCooldown: 22,
+            approachAtkChance: 0.17,
+            pressureAtkChance: 0.21,
+            airAtkChance: 0.22,
+            justGuardChance: 0.24,
+            fireballDodgeChance: 0.11,
+            fireballParryChance: 0.22,
+            fireballUseChance: 0.020,
+            comboChance: 0.45,
+            antiAirChance: 0.14,
+            whiffPunishChance: 0.15,
+            specialChance: 0.14,
+            intentMin: 16,
+            intentVar: 14,
+            title: 'NORMAL'
+        },
+        5: {
+            moveSpeed: 8.2,
+            attackCooldown: 16,
+            approachAtkChance: 0.22,
+            pressureAtkChance: 0.28,
+            airAtkChance: 0.29,
+            justGuardChance: 0.34,
+            fireballDodgeChance: 0.14,
+            fireballParryChance: 0.32,
+            fireballUseChance: 0.026,
+            comboChance: 0.58,
+            antiAirChance: 0.20,
+            whiffPunishChance: 0.22,
+            specialChance: 0.18,
+            intentMin: 14,
+            intentVar: 12,
+            title: 'HARD'
+        },
+        6: {
+            moveSpeed: 8.8,
+            attackCooldown: 11,
+            approachAtkChance: 0.28,
+            pressureAtkChance: 0.35,
+            airAtkChance: 0.36,
+            justGuardChance: 0.46,
+            fireballDodgeChance: 0.18,
+            fireballParryChance: 0.44,
+            fireballUseChance: 0.032,
+            comboChance: 0.72,
+            antiAirChance: 0.28,
+            whiffPunishChance: 0.30,
+            specialChance: 0.26,
+            intentMin: 11,
+            intentVar: 10,
+            title: 'EXPERT'
+        },
+        7: {
+            moveSpeed: 9.4,
+            attackCooldown: 6,
+            approachAtkChance: 0.36,
+            pressureAtkChance: 0.44,
+            airAtkChance: 0.44,
+            justGuardChance: 0.58,
+            fireballDodgeChance: 0.22,
+            fireballParryChance: 0.56,
+            fireballUseChance: 0.038,
+            comboChance: 0.86,
+            antiAirChance: 0.36,
+            whiffPunishChance: 0.40,
+            specialChance: 0.38,
+            intentMin: 9,
+            intentVar: 8,
+            title: 'MASTER'
+        },
+        8: {
+            moveSpeed: 10.0,
+            attackCooldown: 2,
+            approachAtkChance: 0.46,
+            pressureAtkChance: 0.55,
+            airAtkChance: 0.55,
+            justGuardChance: 0.68,
+            fireballDodgeChance: 0.26,
+            fireballParryChance: 0.68,
+            fireballUseChance: 0.045,
+            comboChance: 0.96,
+            antiAirChance: 0.46,
+            whiffPunishChance: 0.52,
+            specialChance: 0.55,
+            intentMin: 7,
+            intentVar: 6,
+            title: 'GOD'
+        }
+    };
+
+    let currentAiLevel = 5;
+
+    // 対戦モード（'ai': AI対戦, 'sandbag': HP無限サンドバッグ）
     let gameMode = 'ai';
     let koResetTimer = 0;
 
@@ -492,12 +659,12 @@ window.onload = function () {
             isLow: false
         },
         specialPunch: {
-            startup: 1,       // 前隙わずか1F
+            startup: 1,
             active: 6,
             recovery: 16,
             damage: 110,
             spGain: 0,
-            stunFrames: 120,  // 2秒間（120F）気絶
+            stunFrames: 120,
             hitStop: 14,
             launchVy: 0,
             pushback: 6.0,
@@ -513,12 +680,12 @@ window.onload = function () {
             recovery: 6,
             damage: 35,
             hitStop: 3,
-            launchVy: -6.5,   // ヒット時に相手を少し浮かせる
+            launchVy: -6.5,
             pushback: 5.5,
             swingForce: 0.09,
-            reachX: 88,       // 進行方向斜め下へのリーチ
+            reachX: 88,
             reachY: 56,
-            offsetY: -22,     // 斜め下位置
+            offsetY: -22,
             spGain: 15,
             isLow: false
         },
@@ -527,12 +694,12 @@ window.onload = function () {
             active: 9,
             recovery: 12,
             damage: 95,
-            hitStop: 12,      // やや長めのヒットストップ
+            hitStop: 12,
             launchVy: -3.5,
             pushback: 18.0,
             swingForce: 0.22,
             reachX: 105,
-            reachY: 74,       // 進行方向斜め下〜足元の踵落とし判定
+            reachY: 74,
             offsetY: -10,
             spGain: 20,
             isLow: false
@@ -609,7 +776,7 @@ window.onload = function () {
         isAI: true,
         x: 240,
         facing: -1,
-        speed: 8.5,
+        speed: AI_LEVEL_CONFIG[currentAiLevel].moveSpeed,
         palette: {
             giMain: '#1e1b4b',
             giShade: '#0f172a',
@@ -630,10 +797,21 @@ window.onload = function () {
         currentIntent: 'neutral',
         intentTimer: 0,
         preferredRange: 115,
-        reactionDelay: 0,
+        attackCooldownTimer: 0,
         comboQueue: null,
         justGuardAttempted: false
     };
+
+    // CPUレベルの反映処理
+    function applyAiLevel(level) {
+        currentAiLevel = Math.max(1, Math.min(8, Number(level) || 5));
+        const cfg = AI_LEVEL_CONFIG[currentAiLevel];
+        enemyAI.speed = cfg.moveSpeed;
+        if (gameMode === 'ai') {
+            p2NameEl.textContent = `KENJI (LV.${currentAiLevel} ${cfg.title})`;
+        }
+        aiBrain.attackCooldownTimer = Math.min(aiBrain.attackCooldownTimer, cfg.attackCooldown);
+    }
 
     // HP無限サンドバッグ（トレーニングモード用）
     const sandbag = {
@@ -733,13 +911,11 @@ window.onload = function () {
             updateHudBars();
         }
 
-        // 炎の弾のクールダウン中は発動不可
         if (requestedType === 'fireball' && fighter.fireballCooldown > 0) {
             return false;
         }
 
         let type = requestedType;
-        // 空中での攻撃分岐（A: 空中弱パンチ / W: 踵落とし）
         if (!fighter.isGrounded) {
             if (requestedType === 'punch') type = 'airPunch';
             if (requestedType === 'kick' || requestedType === 'heavyKick') type = 'axeKick';
@@ -748,7 +924,6 @@ window.onload = function () {
             if (requestedType === 'kick' || requestedType === 'heavyKick') type = 'crouchKick';
         }
 
-        // 立ち状態からの新規攻撃か、パンチヒット後のコンボキャンセルか判定
         const canCancelToNext =
             fighter.state === 'attack' &&
             (fighter.attackType === 'punch' || fighter.attackType === 'crouchPunch') &&
@@ -793,6 +968,10 @@ window.onload = function () {
                 if (fighter.isGrounded) fighter.vx = fighter.facing * 2.2;
                 fighter.squashX = 1.08;
                 fighter.squashY = 0.94;
+            }
+
+            if (fighter.isAI) {
+                aiBrain.attackCooldownTimer = AI_LEVEL_CONFIG[currentAiLevel].attackCooldown;
             }
             return true;
         }
@@ -865,7 +1044,6 @@ window.onload = function () {
             p2HpText.textContent = '∞ / ∞';
         }
 
-        // 1P・2P SPゲージ更新
         const p1SpRatio = Math.min(1, player.sp / player.maxSp);
         p1SpBar.style.width = `${p1SpRatio * 100}%`;
         p1SpLabel.textContent = p1SpRatio >= 1 ? 'SP MAX [E]' : `SP ${Math.floor(player.sp)}%`;
@@ -886,7 +1064,6 @@ window.onload = function () {
         koBanner.classList.add('hidden');
         projectiles.length = 0;
 
-        // 1Pリセット
         player.x = -220;
         player.y = 0;
         player.vx = 0;
@@ -909,12 +1086,12 @@ window.onload = function () {
             player.sp = 0;
         }
 
-        // 2P AIリセット
         enemyAI.x = 240;
         enemyAI.y = 0;
         enemyAI.vx = 0;
         enemyAI.vy = 0;
         enemyAI.facing = -1;
+        enemyAI.speed = AI_LEVEL_CONFIG[currentAiLevel].moveSpeed;
         enemyAI.isGrounded = true;
         enemyAI.isCrouching = false;
         enemyAI.state = 'idle';
@@ -934,16 +1111,15 @@ window.onload = function () {
 
         aiBrain.decisionTimer = 10;
         aiBrain.currentIntent = 'approach';
+        aiBrain.attackCooldownTimer = 0;
         aiBrain.comboQueue = null;
         aiBrain.justGuardAttempted = false;
 
-        // サンドバッグリセット
         sandbag.x = 240;
         sandbag.angle = 0;
         sandbag.angularVelocity = 0;
         sandbag.hitFlashTimer = 0;
 
-        // コンボ表示リセット
         gameFX.comboCount = 0;
         gameFX.comboDamage = 0;
         comboPanel.classList.add('opacity-0');
@@ -959,10 +1135,11 @@ window.onload = function () {
         if (gameMode === 'ai') {
             toggleModeText.textContent = 'AI対戦中';
             modeBadgeEl.textContent = 'VS AI';
-            p2NameEl.textContent = 'KENJI (AI MASTER)';
             p2BadgeEl.textContent = 'CPU';
             p2BadgeEl.className = 'bg-purple-600 text-white text-xs font-black px-2 py-0.5 rounded shadow shrink-0';
             p2InfiniteLabel.classList.add('hidden');
+            aiLevelWrapper.classList.remove('opacity-40', 'pointer-events-none');
+            applyAiLevel(currentAiLevel);
         } else {
             toggleModeText.textContent = 'サンドバッグ';
             modeBadgeEl.textContent = 'TRAINING';
@@ -970,12 +1147,17 @@ window.onload = function () {
             p2BadgeEl.textContent = 'DUMMY';
             p2BadgeEl.className = 'bg-amber-600 text-white text-xs font-black px-2 py-0.5 rounded shadow shrink-0';
             p2InfiniteLabel.classList.remove('hidden');
+            aiLevelWrapper.classList.add('opacity-40', 'pointer-events-none');
         }
         resetMatch(false);
     }
 
     btnResetBag.addEventListener('click', () => resetMatch(false));
     btnToggleMode.addEventListener('click', () => toggleGameMode());
+    selectAiLevel.addEventListener('change', (e) => {
+        applyAiLevel(e.target.value);
+        e.target.blur(); // 変更後にSpace/矢印キーでセレクトが誤反応するのを防ぐ
+    });
 
     // キーボードイベントリスナー
     window.addEventListener('keydown', (e) => {
@@ -1161,7 +1343,6 @@ window.onload = function () {
         const hitX = customHitPos ? customHitPos.x : (attacker.x + attacker.facing * (data.reachX * 0.65));
         const hitY = customHitPos ? customHitPos.y : (attacker.y + data.offsetY);
 
-        // ジャストガード判定
         const isJustGuarded = defender.justGuardTimer > 0;
 
         if (isJustGuarded) {
@@ -1186,7 +1367,6 @@ window.onload = function () {
             return;
         }
 
-        // 通常ヒット処理（ダメージ適用＆SPゲージ増加）
         defender.hp = Math.max(0, defender.hp - data.damage);
         if (data.spGain && data.spGain > 0) {
             attacker.sp = Math.min(attacker.maxSp, attacker.sp + data.spGain);
@@ -1196,7 +1376,6 @@ window.onload = function () {
         defender.state = 'hitstun';
         defender.attackType = null;
 
-        // 必殺技の2秒気絶（120F）か通常のヒット硬直か判定
         if (data.stunFrames && data.stunFrames > 0) {
             defender.isStunned = true;
             defender.hitstunTimer = data.stunFrames;
@@ -1219,7 +1398,6 @@ window.onload = function () {
         gameFX.hitStopFrames = data.hitStop;
         gameFX.screenShake = (hitbox.type === 'heavyKick' || hitbox.type === 'specialPunch') ? 16 : (hitbox.type === 'axeKick' ? 14 : (hitbox.type === 'fireball' ? 12 : (hitbox.type === 'kick' || hitbox.type === 'crouchKick' ? 11 : 4)));
 
-        // 1P側のコンボ表示更新
         if (attacker.id === '1P') {
             gameFX.comboCount += 1;
             gameFX.comboDamage += data.damage;
@@ -1228,7 +1406,8 @@ window.onload = function () {
             comboDamageEl.textContent = gameFX.comboDamage;
             comboPanel.classList.remove('opacity-0');
         } else {
-            if (hitbox.type === 'crouchPunch' || hitbox.type === 'punch' || hitbox.type === 'airPunch') {
+            const cfg = AI_LEVEL_CONFIG[currentAiLevel];
+            if ((hitbox.type === 'crouchPunch' || hitbox.type === 'punch' || hitbox.type === 'airPunch') && Math.random() < cfg.comboChance) {
                 aiBrain.comboQueue = Math.random() < 0.55 ? 'crouchKick' : 'kick';
             }
         }
@@ -1249,7 +1428,6 @@ window.onload = function () {
         spawnDamagePopup(defender.x, defender.y - 115, label, popupColor, isCrit);
         updateHudBars();
 
-        // KO決着判定
         if (defender.hp <= 0 && koResetTimer === 0) {
             defender.state = 'ko';
             defender.isStunned = false;
@@ -1260,7 +1438,7 @@ window.onload = function () {
             gameFX.screenShake = 20;
 
             koTitle.textContent = 'K.O.!';
-            koSubtitle.textContent = attacker.id === '1P' ? '1P RYUJI WINS!' : '2P KENJI (AI) WINS!';
+            koSubtitle.textContent = attacker.id === '1P' ? '1P RYUJI WINS!' : `2P KENJI (LV.${currentAiLevel}) WINS!`;
             koBanner.classList.remove('hidden');
             koResetTimer = 150;
         }
@@ -1287,7 +1465,6 @@ window.onload = function () {
                 });
             }
 
-            // 弾同士の相殺判定
             let canceledOut = false;
             for (let j = i - 1; j >= 0; j--) {
                 const other = projectiles[j];
@@ -1304,7 +1481,6 @@ window.onload = function () {
             }
             if (canceledOut) continue;
 
-            // 対象との当たり判定
             if (gameMode === 'ai') {
                 const attacker = p.ownerId === '1P' ? player : enemyAI;
                 const defender = p.ownerId === '1P' ? enemyAI : player;
@@ -1377,8 +1553,11 @@ window.onload = function () {
         }
     }
 
-    // 強AI（KENJI）の思考＆行動ルーチン
+    // AI（KENJI）の思考＆行動ルーチン（LV.1〜LV.8対応）
     function updateEnemyAI() {
+        const cfg = AI_LEVEL_CONFIG[currentAiLevel];
+        if (aiBrain.attackCooldownTimer > 0) aiBrain.attackCooldownTimer--;
+
         if (koResetTimer > 0 || enemyAI.state === 'ko' || enemyAI.state === 'hitstun') {
             aiBrain.justGuardAttempted = false;
             return { left: false, right: false, up: false, down: false };
@@ -1392,8 +1571,10 @@ window.onload = function () {
             enemyAI.facing = dirToPlayer;
         }
 
-        // AIもSP満タンで近距離なら必殺技（1F気絶パンチ）を狙う
-        if (enemyAI.sp >= enemyAI.maxSp && dist < 115 && enemyAI.isGrounded && enemyAI.state !== 'attack' && Math.random() < 0.18) {
+        const canActAttack = aiBrain.attackCooldownTimer <= 0;
+
+        // SP満タンで近距離なら必殺技（1F気絶パンチ）を狙う
+        if (canActAttack && enemyAI.sp >= enemyAI.maxSp && dist < 115 && enemyAI.isGrounded && enemyAI.state !== 'attack' && Math.random() < cfg.specialChance) {
             startFighterAttack(enemyAI, 'specialPunch');
             return { left: false, right: false, up: false, down: false };
         }
@@ -1411,24 +1592,24 @@ window.onload = function () {
             }
         }
 
-        // 2. 飛んでくる炎の弾へのリアクション
+        // 2. 飛んでくる炎の弾へのリアクション（回避ジャンプ / ジャストガード）
         const incomingFire = projectiles.find(p => p.ownerId === '1P' && Math.abs(p.x - enemyAI.x) < 120);
         if (incomingFire && enemyAI.state !== 'attack') {
-            if (enemyAI.isGrounded && Math.random() < 0.14) {
+            if (enemyAI.isGrounded && Math.random() < cfg.fireballDodgeChance) {
                 return { left: false, right: false, up: true, down: false };
             }
-            if (Math.abs(incomingFire.x - enemyAI.x) < 55 && enemyAI.justGuardCooldown === 0 && Math.random() < 0.35) {
+            if (Math.abs(incomingFire.x - enemyAI.x) < 58 && enemyAI.justGuardCooldown === 0 && Math.random() < cfg.fireballParryChance) {
                 triggerJustGuard(enemyAI);
             }
         }
 
-        // 3. プレイヤーの近接攻撃に対するリアクション
+        // 3. プレイヤーの近接攻撃に対するジャストガード精度
         if (player.state === 'attack' && player.attackType !== 'fireball' && dist < 175) {
             const pData = ATTACK_DATA[player.attackType];
             if (player.attackTimer >= Math.max(1, pData.startup - 6) && player.attackTimer <= pData.startup + 2) {
                 if (!aiBrain.justGuardAttempted) {
                     aiBrain.justGuardAttempted = true;
-                    if (Math.random() < 0.36 && enemyAI.justGuardCooldown === 0) {
+                    if (Math.random() < cfg.justGuardChance && enemyAI.justGuardCooldown === 0) {
                         triggerJustGuard(enemyAI);
                     }
                 }
@@ -1438,8 +1619,8 @@ window.onload = function () {
         }
 
         // 4. 対空迎撃：プレイヤーが前方へジャンプしてきたらハイキックで迎撃
-        if (!player.isGrounded && player.vy > -6 && dist < 135 && enemyAI.isGrounded && enemyAI.state !== 'attack') {
-            if (Math.random() < 0.22) {
+        if (canActAttack && !player.isGrounded && player.vy > -6 && dist < 135 && enemyAI.isGrounded && enemyAI.state !== 'attack') {
+            if (Math.random() < cfg.antiAirChance) {
                 enemyAI.isCrouching = false;
                 startFighterAttack(enemyAI, 'kick');
                 return { left: false, right: false, up: false, down: false };
@@ -1447,9 +1628,9 @@ window.onload = function () {
         }
 
         // 5. 差し返し（ウィフパニッシュ）
-        if (player.state === 'attack' && !player.attackHitRegistered && dist < 165 && enemyAI.isGrounded) {
+        if (canActAttack && player.state === 'attack' && !player.attackHitRegistered && dist < 165 && enemyAI.isGrounded) {
             const pData = ATTACK_DATA[player.attackType];
-            if (player.attackTimer > pData.startup + pData.active && Math.random() < 0.25) {
+            if (player.attackTimer > pData.startup + pData.active && Math.random() < cfg.whiffPunishChance) {
                 enemyAI.isCrouching = false;
                 startFighterAttack(enemyAI, 'kick');
                 return { left: false, right: false, up: false, down: false };
@@ -1462,18 +1643,18 @@ window.onload = function () {
             const r = Math.random();
             if (dist > 340) {
                 aiBrain.currentIntent = r < 0.78 ? 'approach' : 'jumpIn';
-                aiBrain.intentTimer = 18 + Math.floor(Math.random() * 14);
+                aiBrain.intentTimer = cfg.intentMin + Math.floor(Math.random() * cfg.intentVar);
             } else if (dist > 145) {
                 if (r < 0.55) aiBrain.currentIntent = 'approach';
                 else if (r < 0.78) aiBrain.currentIntent = 'shimmy';
                 else if (r < 0.90) aiBrain.currentIntent = 'jumpIn';
                 else aiBrain.currentIntent = 'retreat';
-                aiBrain.intentTimer = 14 + Math.floor(Math.random() * 12);
+                aiBrain.intentTimer = cfg.intentMin + Math.floor(Math.random() * cfg.intentVar);
             } else {
                 if (r < 0.55) aiBrain.currentIntent = 'pressure';
                 else if (r < 0.80) aiBrain.currentIntent = 'shimmy';
                 else aiBrain.currentIntent = 'retreat';
-                aiBrain.intentTimer = 12 + Math.floor(Math.random() * 10);
+                aiBrain.intentTimer = Math.max(6, cfg.intentMin - 2) + Math.floor(Math.random() * cfg.intentVar);
             }
         }
 
@@ -1483,7 +1664,7 @@ window.onload = function () {
         let wantCrouch = false;
 
         if (enemyAI.state !== 'attack') {
-            if (dist > 260 && enemyAI.isGrounded && enemyAI.fireballCooldown === 0 && Math.random() < 0.03) {
+            if (canActAttack && dist > 260 && enemyAI.isGrounded && enemyAI.fireballCooldown === 0 && Math.random() < cfg.fireballUseChance) {
                 startFighterAttack(enemyAI, 'fireball');
                 return { left: false, right: false, up: false, down: false };
             }
@@ -1492,7 +1673,7 @@ window.onload = function () {
                 if (dirToPlayer === 1) moveRight = true;
                 else moveLeft = true;
 
-                if (dist < 132 && Math.random() < 0.24) {
+                if (canActAttack && dist < 132 && Math.random() < cfg.approachAtkChance) {
                     const atkRoll = Math.random();
                     if (atkRoll < 0.45) {
                         enemyAI.isCrouching = true;
@@ -1508,7 +1689,7 @@ window.onload = function () {
                     if (dirToPlayer === 1) moveRight = true;
                     else moveLeft = true;
                 }
-                if (dist < 110 && Math.random() < 0.30) {
+                if (canActAttack && dist < 110 && Math.random() < cfg.pressureAtkChance) {
                     const mix = Math.random();
                     if (mix < 0.45) {
                         enemyAI.isCrouching = true;
@@ -1542,8 +1723,7 @@ window.onload = function () {
                 }
             }
 
-            // AIの空中攻撃（踵落とし axeKick / 空中弱パンチ airPunch）
-            if (!enemyAI.isGrounded && enemyAI.vy > -4 && dist < 135 && Math.random() < 0.34) {
+            if (canActAttack && !enemyAI.isGrounded && enemyAI.vy > -4 && dist < 135 && Math.random() < cfg.airAtkChance) {
                 startFighterAttack(enemyAI, Math.random() < 0.6 ? 'kick' : 'punch');
             }
         }
@@ -1559,7 +1739,6 @@ window.onload = function () {
         if (fighter.fireballCooldown > 0) fighter.fireballCooldown--;
         if (fighter.flashTimer > 0) fighter.flashTimer--;
 
-        // ヒット硬直＆気絶中
         if (fighter.state === 'hitstun') {
             fighter.hitstunTimer--;
             fighter.vx *= 0.84;
@@ -1567,9 +1746,7 @@ window.onload = function () {
                 fighter.state = 'idle';
                 fighter.isStunned = false;
             }
-        }
-        // 攻撃アクション進行
-        else if (fighter.state === 'attack') {
+        } else if (fighter.state === 'attack') {
             fighter.attackTimer++;
             const data = ATTACK_DATA[fighter.attackType];
             const totalFrames = data.startup + data.active + data.recovery;
@@ -1645,7 +1822,6 @@ window.onload = function () {
                 }
             }
 
-            // 攻撃モーション終了
             if (fighter.attackTimer >= totalFrames) {
                 fighter.attackType = null;
                 fighter.attackTimer = 0;
@@ -1657,9 +1833,7 @@ window.onload = function () {
                     fighter.state = fighter.vy < 0 ? 'jump' : 'fall';
                 }
             }
-        }
-        // 通常移動・しゃがみ・ジャンプ
-        else if (fighter.state !== 'ko') {
+        } else if (fighter.state !== 'ko') {
             if (fighter.isGrounded && input.down) {
                 if (!fighter.isCrouching) {
                     fighter.squashX = 1.16;
@@ -1704,12 +1878,10 @@ window.onload = function () {
             }
         }
 
-        // 重力＆座標適用
         fighter.vy += fighter.gravity;
         fighter.x += fighter.vx;
         fighter.y += fighter.vy;
 
-        // 地面との着地判定
         if (fighter.y >= STAGE.groundY) {
             if (!fighter.isGrounded) {
                 fighter.y = STAGE.groundY;
@@ -1732,7 +1904,6 @@ window.onload = function () {
             }
         }
 
-        // ステージ左右端の限界壁制限
         const halfW = fighter.width / 2;
         if (fighter.x - halfW < STAGE.leftWall) {
             fighter.x = STAGE.leftWall + halfW;
@@ -1742,13 +1913,11 @@ window.onload = function () {
             fighter.vx = 0;
         }
 
-        // ストレッチ＆スクワッシュの復元
         fighter.squashX += (1 - fighter.squashX) * 0.22;
         fighter.squashY += (1 - fighter.squashY) * 0.22;
         fighter.animTimer += 1;
     }
 
-    // ファイター同士の押し合い（めり込み防止）
     function resolveFighterPushApart(f1, f2) {
         if (f1.state === 'ko' || f2.state === 'ko') return;
         if (Math.abs(f1.y - f2.y) > 95) return;
@@ -1763,7 +1932,6 @@ window.onload = function () {
         }
     }
 
-    // メインゲームロジック更新
     function update() {
         if (koResetTimer > 0) {
             koResetTimer--;
@@ -1875,10 +2043,8 @@ window.onload = function () {
         posDisplay.textContent = `POS X: ${Math.round(player.x)}`;
     }
 
-    // ==========================================
-    // 描画処理（Canvas 2D）
-    // ==========================================
-    function drawBackground(w, h) {
+    // 描画処理
+    function drawBackground() {
         const bgGrad = ctx.createLinearGradient(0, -850, 0, STAGE.groundY);
         bgGrad.addColorStop(0, '#090d16');
         bgGrad.addColorStop(0.55, '#162033');
@@ -1978,13 +2144,11 @@ window.onload = function () {
         }
     }
 
-    // ファイター描画（1P / 2P 共通）
     function drawFighter(fighter) {
         const pal = fighter.palette;
         ctx.save();
         ctx.translate(fighter.x, fighter.y);
 
-        // 足元の接地影
         const shadowScale = Math.max(0.4, 1 + fighter.y / 380);
         ctx.fillStyle = 'rgba(0, 0, 0, 0.45)';
         ctx.beginPath();
@@ -2020,7 +2184,6 @@ window.onload = function () {
             ctx.restore();
         }
 
-        // ジャストガード構え（10F受付中）または成功時のエメラルドオーラ
         if (fighter.justGuardTimer > 0 || fighter.justGuardSuccessAnim > 0) {
             const isSuccess = fighter.justGuardSuccessAnim > 0;
             const radius = isSuccess ? 78 + (18 - fighter.justGuardSuccessAnim) * 2 : 66;
@@ -2035,7 +2198,6 @@ window.onload = function () {
             ctx.restore();
         }
 
-        // 向きとストレッチ＆スクワッシュ適用
         ctx.scale(fighter.facing * fighter.squashX, fighter.squashY);
 
         const isFlashing = fighter.flashTimer > 0 && fighter.flashTimer % 2 === 0;
@@ -2065,7 +2227,6 @@ window.onload = function () {
             if (fighter.attackType === 'crouchKick') torsoTilt = -0.24;
         }
 
-        // 奥側の腕
         ctx.fillStyle = '#eab308';
         if (isFireball) {
             const handReach = isFireCharging ? 20 : 48;
@@ -2082,7 +2243,6 @@ window.onload = function () {
             ctx.fill();
         }
 
-        // 奥側の足
         ctx.save();
         ctx.translate(-6, torsoY + 18);
         ctx.rotate(-walkCycle * 0.45);
@@ -2092,7 +2252,6 @@ window.onload = function () {
         ctx.fillRect(-8, isCrouch ? 20 : 40, 20, 8);
         ctx.restore();
 
-        // 胴体（道着）
         ctx.save();
         ctx.translate(0, torsoY);
         ctx.rotate(torsoTilt);
@@ -2104,7 +2263,6 @@ window.onload = function () {
         ctx.lineWidth = 2;
         ctx.stroke();
 
-        // 黒帯・金帯
         ctx.fillStyle = pal.belt;
         ctx.fillRect(-21, 8, 42, 9);
         const beltSwing = Math.sin(fighter.animTimer * 0.25) * 4 - fighter.vx * 0.8;
@@ -2115,7 +2273,6 @@ window.onload = function () {
         ctx.closePath();
         ctx.fill();
 
-        // 頭部＆ハチマキ
         ctx.fillStyle = isFlashing ? '#ffffff' : '#fcd34d';
         ctx.beginPath();
         ctx.arc(2, -48, 16, 0, Math.PI * 2);
@@ -2141,7 +2298,6 @@ window.onload = function () {
         ctx.fillRect(9, -48, 5, 3);
         ctx.restore();
 
-        // 手前側の足（踵落とし axeKick 対応）
         ctx.save();
         if (fighter.state === 'attack' && (fighter.attackType === 'kick' || fighter.attackType === 'heavyKick' || fighter.attackType === 'crouchKick' || fighter.attackType === 'axeKick')) {
             const isAxe = fighter.attackType === 'axeKick';
@@ -2176,7 +2332,6 @@ window.onload = function () {
         }
         ctx.restore();
 
-        // 手前側の腕（炎の弾 / 空中斜め下パンチ / 通常パンチ / 必殺技）
         ctx.save();
         if (isFireball) {
             const handReach = isFireCharging ? 24 : 54;
@@ -2264,7 +2419,6 @@ window.onload = function () {
         ctx.restore();
     }
 
-    // 炎の弾（飛翔体）描画
     function drawProjectiles() {
         for (const p of projectiles) {
             ctx.save();
@@ -2308,7 +2462,6 @@ window.onload = function () {
         }
     }
 
-    // サンドバッグ描画
     function drawSandbag() {
         const bobX = sandbag.x + Math.sin(sandbag.angle) * sandbag.ropeLength;
         const bobY = sandbag.anchorY + Math.cos(sandbag.angle) * sandbag.ropeLength;
@@ -2365,7 +2518,6 @@ window.onload = function () {
         ctx.restore();
     }
 
-    // パーティクル・衝撃波・ダメージポップアップ描画
     function drawEffects() {
         for (const s of shockwaves) {
             ctx.save();
@@ -2404,7 +2556,6 @@ window.onload = function () {
         }
     }
 
-    // メイン描画ループ
     function render() {
         const w = window.innerWidth;
         const h = window.innerHeight;
@@ -2419,7 +2570,7 @@ window.onload = function () {
         ctx.scale(camera.zoom, camera.zoom);
         ctx.translate(-camera.x, -camera.y);
 
-        drawBackground(w, h);
+        drawBackground();
         drawGround();
 
         if (gameMode === 'ai') {
@@ -2435,16 +2586,17 @@ window.onload = function () {
         ctx.restore();
     }
 
-    // ゲームメインループ開始
     function gameLoop() {
         update();
         render();
         requestAnimationFrame(gameLoop);
     }
 
+    applyAiLevel(currentAiLevel);
     updateHudBars();
     gameLoop();
 };
 </script>
 </body>
 </html>
+
